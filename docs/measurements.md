@@ -87,28 +87,45 @@ The 65536 raise was implemented, measured, and rejected. 32768 is what the
 ## Live cap for the local agent and the lattice guard (LA-DOC-1)
 
 The live context cap for the local agent and the Lattice guard is **32768**.
-Both layers enforce and advertise that value today:
+That is the agent's declared window and the guard's announced ceiling; it is not
+a single scalar for every model the gateway serves.
 
-- The gateway's global ceiling is `LATTICE_GATEWAY_MAX_CONTEXT` (default
-  **32768**). `contextWindow` doubles from 2048 and never exceeds the model
-  ceiling, and `/health` (`max_context`) plus `/v1/models`
-  (`context_length`) announce the global 32768.
-- The local agent on the M1 declares `limit.context: 32768` for every
-  allowlisted model, mirroring the guard allowlist. That is a client-side
-  declaration; the gateway's memory guard remains the enforcement point.
-- The per-model `context` values in `deploy/gateway-providers.json` (65536,
-  131072, 262144) are *permissions* for the larger M6 host and its measured
-  no-swap ceilings. They do not raise the 16 GB local-agent or guard cap, and
-  they are not evidence that 64k fits the M1.
+- **Local agent.** The M1 agent's allowlist declares `limit.context: 32768` per
+  model (LA-CFG-1, `deploy/opencode/opencode.json.template`, still under review
+  in PR #11). That is a client-side declaration. The older
+  `docs/specs/lattice-agent-surface.md` line saying agent runtimes are
+  configured for 65536 is stale and should be reconciled when LA-CFG-1 lands.
+- **Lattice guard.** The gateway's global ceiling is
+  `LATTICE_GATEWAY_MAX_CONTEXT` (default **32768**), announced as `max_context`
+  by `/health`. The control plane announces the tightest gateway `max_context`
+  as `context_length` (`cmd/lattice-control/main.go`), and the frontend
+  re-announces it on `/v1/models` (`cmd/lattice-frontend/main.go`). Both are
+  32768 today. The gateway's own `/v1/models` is a name list and carries no
+  context length.
+- **Serving is per-model, not the announcement.** `contextWindow` doubles from
+  2048 and caps at `modelContextCeiling(model)` — the model's `context`
+  override when the loaded registry sets one, else the global `max_context`
+  (default 32768). The committed `deploy/gateway-providers.json` is the M1's
+  registry (`deploy/com.lattice.gateway.plist.in` wires
+  `LATTICE_GATEWAY_PROVIDERS=__REPO_ROOT__/deploy/gateway-providers.json`; only
+  the M6 was repointed to a host-local file), so the M1 gateway applies the
+  same overrides: 262144 (`gemma4:12b`), 131072 (`gemma4:26b`), 65536
+  (`gemma4:31b`, `qwen3.8:27b`), and 16384 (`granite4:3b`, `llama3.2:3b`,
+  `qwen3.5:4b`). Those overrides govern serving on whichever host loads the
+  registry; the values above 32768 are the M6-measured no-swap ceilings, not a
+  measurement on the 16 GB host. They do not change the 32768 the agent
+  declares or the guard announces, and they must not be read as "64k fits the
+  M1".
 
 **`*-64k` names are unverified.** A model name or alias carrying a 64k marker
 (a `-64k` / `64k` suffix, or an advertised 65536 window) is a label until a
 real 64k test passes on the host that would serve it. The only 64k observation
 on the 16 GB host is negative: 65536 → **13 GB** resident and **~2.2 GB** swap,
-so the raise was implemented, measured, and rejected. Do not advertise,
+so the raise was implemented, measured, and rejected there. Do not advertise,
 allowlist, or rename a model as 64k-capable on the strength of its name. Keep
-the 32768 cap and treat the 64k label as unverified until the gated hardware
-test in `agents/PLAN.md` §6 records a clean (no-swap) 64k run.
+the agent and guard at 32768 and treat the 64k label as unverified until a real
+64k test records a clean (no-swap) run on the host that would serve it; the
+procedure is the `gate:hardware` step and this docs PR does not run it.
 
 ## Embedding interleave / reload cost
 
