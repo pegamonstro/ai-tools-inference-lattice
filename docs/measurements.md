@@ -84,6 +84,32 @@ The 65536 raise was implemented, measured, and rejected. 32768 is what the
 16 GB host can afford; the ceiling is exposed in `/health` (`max_context`) and
 `/v1/models` so it is discoverable. It is expected to rise on a larger machine.
 
+## Live cap for the local agent and the lattice guard (LA-DOC-1)
+
+The live context cap for the local agent and the Lattice guard is **32768**.
+Both layers enforce and advertise that value today:
+
+- The gateway's global ceiling is `LATTICE_GATEWAY_MAX_CONTEXT` (default
+  **32768**). `contextWindow` doubles from 2048 and never exceeds the model
+  ceiling, and `/health` (`max_context`) plus `/v1/models`
+  (`context_length`) announce the global 32768.
+- The local agent on the M1 declares `limit.context: 32768` for every
+  allowlisted model, mirroring the guard allowlist. That is a client-side
+  declaration; the gateway's memory guard remains the enforcement point.
+- The per-model `context` values in `deploy/gateway-providers.json` (65536,
+  131072, 262144) are *permissions* for the larger M6 host and its measured
+  no-swap ceilings. They do not raise the 16 GB local-agent or guard cap, and
+  they are not evidence that 64k fits the M1.
+
+**`*-64k` names are unverified.** A model name or alias carrying a 64k marker
+(a `-64k` / `64k` suffix, or an advertised 65536 window) is a label until a
+real 64k test passes on the host that would serve it. The only 64k observation
+on the 16 GB host is negative: 65536 → **13 GB** resident and **~2.2 GB** swap,
+so the raise was implemented, measured, and rejected. Do not advertise,
+allowlist, or rename a model as 64k-capable on the strength of its name. Keep
+the 32768 cap and treat the 64k label as unverified until the gated hardware
+test in `agents/PLAN.md` §6 records a clean (no-swap) 64k run.
+
 ## Embedding interleave / reload cost
 
 Interleaving an embedding with a resident chat model evicts and reloads it. The
