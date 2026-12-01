@@ -31,9 +31,21 @@ SELF_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO_ROOT=$(CDPATH= cd -- "$SELF_DIR/.." && pwd)
 
 TEMPLATE="${OPENCODE_TEMPLATE:-$REPO_ROOT/deploy/opencode/opencode.json.template}"
-CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME:?HOME must be set (or set OPENCODE_CONFIG_FILE)}/.config}"
-CONFIG_DIR="${OPENCODE_CONFIG_DIR:-$CONFIG_HOME/opencode}"
-CONFIG_FILE="${OPENCODE_CONFIG_FILE:-$CONFIG_DIR/opencode.json}"
+
+# Target precedence: explicit file, explicit dir, XDG, then ~/.config. Resolve
+# without forcing HOME when an explicit path was supplied (handy for fixtures).
+if [ -n "${OPENCODE_CONFIG_FILE:-}" ]; then
+  CONFIG_FILE="$OPENCODE_CONFIG_FILE"
+  CONFIG_DIR="${OPENCODE_CONFIG_DIR:-$(dirname -- "$CONFIG_FILE")}"
+elif [ -n "${OPENCODE_CONFIG_DIR:-}" ]; then
+  CONFIG_DIR="$OPENCODE_CONFIG_DIR"
+  CONFIG_FILE="$CONFIG_DIR/opencode.json"
+else
+  : "${HOME:?HOME must be set (or set OPENCODE_CONFIG_FILE/OPENCODE_CONFIG_DIR)}"
+  CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+  CONFIG_DIR="$CONFIG_HOME/opencode"
+  CONFIG_FILE="$CONFIG_DIR/opencode.json"
+fi
 
 # The single supported Lattice entry point (tailnet/VPN). Never a gateway host.
 EXPECTED_BASE_URL="http://100.80.26.89:8080/v1"
