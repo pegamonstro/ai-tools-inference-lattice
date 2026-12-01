@@ -6,13 +6,13 @@ true on main, so the first CI run is green and docs-only PRs cannot regress:
 
   * decodes as UTF-8
   * uses LF only (no CR / CRLF)
-  * has balanced ``` code fences
+  * has balanced ``` code fences, including indented ones (list items)
   * has no merge-conflict markers
 
 Deliberately NOT enforced yet, because pre-existing debt would make the first
-run red (recorded as open questions / follow-up tasks in agents/PLAN.md):
-tabs or trailing whitespace (the imported book and plans contain many),
-broken relative links (7 today), exactly one H1, and a final newline.
+run red (kept as follow-up work): tabs or trailing whitespace (the imported
+book and plans contain many), broken relative links (7 today), exactly one H1,
+and a final newline.
 
 No network, no writes. Exit 0 when clean, 1 otherwise.
 """
@@ -26,8 +26,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
-FENCE_RE = re.compile(r"^```")
-CONFLICT_RE = re.compile(r"^(?:<<<<<<< |>>>>>>> )")
+FENCE_RE = re.compile(r"^[ \t]*```")
+CONFLICT_RE = re.compile(r"^[ \t]*(?:<<<<<<< |>>>>>>> )")
 
 
 def tracked_markdown() -> list[str]:

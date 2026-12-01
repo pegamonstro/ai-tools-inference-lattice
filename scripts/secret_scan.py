@@ -8,6 +8,9 @@ on vega-2, and in GitHub Actions.
 Findings print path:line and the rule name only -- never the matched value.
 A line may opt out with the marker `secret-scan:allow` and a reason.
 
+Files larger than MAX_FILE_BYTES are not scanned; they are reported explicitly
+so a silent gap cannot hide a secret-shaped string.
+
 Exit 0 when clean, 1 when at least one finding is present.
 """
 
@@ -62,17 +65,19 @@ def tracked_files() -> list[str]:
     )
 
 
-def scan_file(rel: str) -> list[str]:
+def scan_file(rel: str) -> tuple[list[str], int]:
+    """Return (findings, skipped_bytes); skipped_bytes > 0 means too large."""
     path = REPO / rel
     try:
-        if path.stat().st_size > MAX_FILE_BYTES:
-            return []
+        size = path.stat().st_size
+        if size > MAX_FILE_BYTES:
+            return [], size
         data = path.read_bytes()
     except OSError:
-        return []
+        return [], 0
 
     if b"\0" in data[:BINARY_SNIFF_BYTES]:
-        return []
+        return [], 0
 
     text = data.decode("utf-8", "replace")
     findings: list[str] = []
@@ -83,7 +88,7 @@ def scan_file(rel: str) -> list[str]:
             if pattern.search(line):
                 findings.append(f"{rel}:{lineno}: {name}")
                 break
-    return findings
+    return findings, 0
 
 
 def main() -> int:
@@ -93,10 +98,23 @@ def main() -> int:
         return 1
 
     findings: list[str] = []
+    skipped: list[tuple[str, int]] = []
     for rel in files:
-        findings.extend(scan_file(rel))
+        rel_findings, skipped_size = scan_file(rel)
+        findings.extend(rel_findings)
+        if skipped_size:
+            skipped.append((rel, skipped_size))
 
     print(f"secret-scan: {len(files)} tracked files scanned")
+    if skipped:
+        limit_mib = MAX_FILE_BYTES // (1024 * 1024)
+        print(
+            f"secret-scan: WARNING: {len(skipped)} tracked file(s) over "
+            f"{limit_mib} MiB were not scanned",
+            file=sys.stderr,
+        )
+        for rel, size in skipped:
+            print(f"secret-scan: skipped {rel} ({size} bytes)", file=sys.stderr)
     for finding in findings:
         print(f"FAIL {finding}")
     if findings:

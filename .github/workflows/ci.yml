@@ -4,9 +4,10 @@
 # on demand. That is docs lint + secret scan only: no network services, no
 # deploy, no hardware, no LAN, no repository write permission.
 #
-# The workflow_dispatch trigger lets a merged workflow be run against a PR head
-# (for example PR #9) so the check can turn green without pushing to that
-# branch; see agents/PLAN.md.
+# workflow_dispatch resolves this file on the dispatch ref, so it only works on
+# a branch or tag that already contains it. PRs that predate this workflow (for
+# example #9) need a fresh pull_request event after this file is on main; the
+# post-merge step is gated and documented in the PR description.
 name: ci
 
 on:
@@ -29,7 +30,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           persist-credentials: false
 
