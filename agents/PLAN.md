@@ -1,98 +1,88 @@
 # PLAN.md — ai-tools-inference-lattice
 
 > **Owner: Cursor cloud agent.** DSH never edits this file. Changes arrive by PR.
-> This clone had no `agents/` directory when LA-CFG-1 started; this PR creates
-> `PLAN.md` and `TASKS.md` for this task only. Last updated: 2026-12-01.
+> This clone had no `agents/` directory when LA-DOC-1 started (main is
+> `53c69b2`); this PR creates `PLAN.md` and `TASKS.md` for this task only.
+> Last updated: 2026-12-01.
 
-**Task id:** `ai-tools-inferen-chief-of-staff-1313ed`
-**Goal:** LA-CFG-1 — commit the OpenCode config used on the Mac M1 so it points
-only at the Lattice frontend (`http://100.80.26.89:8080/v1`), offers only the
-lattice guard allowlist (`gemma4:12b`, `gemma4:26b`, `gemma4:31b`,
-`qwen3.8:27b`), defaults to `gemma4:26b`, and carries no cloud-tagged model
-(the stale `glm-4.7:cloud` is gone). Ship it with a dry-run-by-default apply
-script that backs up and can roll back, fixtures that exercise the script on a
-temp `HOME`, and a PATH-precedence note so the stale Homebrew OpenCode
-`1.15.10` is shadowed without uninstalling it.
-**Base:** `origin/main` @ `a14062c`; `main` is not moved by this task.
-**Delivery:** exactly one PR from `duo/ai-tools-inferen-chief-of-staff-1313ed`
-(DSH plan fallback: Cursor is over its monthly pace and remains the reviewer;
-this branch must never be `cursor/**`).
+**Task id:** `ai-tools-inferen-chief-of-staff-ad4f66`
+**Goal:** LA-DOC-1 — docs-only record that **32768 is the live context cap**
+for the local agent and the Lattice guard, and that any **`*-64k` model name is
+unverified** until a real 64k test passes.
+**Base:** `origin/main` @ `53c69b2`; `main` is not moved by this task.
+**Delivery:** exactly one docs-only PR from
+`duo/ai-tools-inferen-chief-of-staff-ad4f66` (DSH plan fallback: Cursor is over
+its monthly pace and remains the reviewer; this branch must never be
+`cursor/**`).
 
 ## 1. Objective
 
-Make the M1 OpenCode configuration a reviewed repository artifact instead of a
-hand-edited host file. One template, one installer, one test, one note. Nothing
-is applied to a host by this PR: applying on M1 and changing the shell `PATH`
-are host actions behind a human gate.
+Stop the repo and the local agent from treating a 64k-sounding model name as a
+measured 64k capability. Record, in one place, that:
 
-Done means: the template parses, exposes exactly the four allowlisted models,
-defaults to `gemma4:26b`, has the frontend as its only non-schema URL, contains
-no `:cloud` model; the installer is dry-run by default, makes a timestamped
-`opencode.json.bak.<UTC>` before writing, and `--rollback` restores; fixtures
-pass against throwaway `HOME`s; the PATH note names the managed directory, the
-Homebrew directory, and the stale version; and this PR is green on the project's
-portable check.
+- the live cap enforced by the gateway and declared by the local agent / guard
+  allowlist is **32768**;
+- larger per-model values in `deploy/gateway-providers.json` are M6 *permissions*
+  backed by M6 measurements, not a raise of the 16 GB local-agent/guard cap;
+- a `*-64k` name is a **label**, and stays unverified until the gated hardware
+  test in §6 records a clean (no-swap) 64k run.
+
+Done means the record exists in a project doc, `agents/PLAN.md` and
+`agents/TASKS.md` describe the work with owners and verify commands, and this PR
+is green on `make check` (docs lint + secret scan).
 
 ## 2. Scope
 
-- **In:** `deploy/opencode/opencode.json.template`,
-  `deploy/opencode/README.md`, `scripts/apply-opencode-config.sh`,
-  `scripts/tests/test_apply_opencode_config.sh`, and this `agents/PLAN.md` +
+- **In:** `docs/measurements.md` (the record), and this `agents/PLAN.md` +
   `agents/TASKS.md` pair.
-- **Out (non-goals):** no Go source, spec, deploy service, plist, env, or
-  existing doc edit; no change to `deploy/gateway-providers.json`; no new CI
-  file (PR #10 / LAT-9-CI owns `make check`); no OpenCode install or uninstall;
-  no shell-startup edit committed; no host, LAN, rpi4, M1, or M6 action.
+- **Out (non-goals):** no Go source, config, deploy file, plist, env, workflow,
+  spec, or existing benchmark edit; no change to `deploy/gateway-providers.json`
+  or the gateway's `maxContext`; no model rename, no allowlist edit; no
+  hardware, LAN, rpi4, M1, or M6 action; no merge.
 
 ## 3. Milestones
 
 | # | Milestone | Exit criteria | Owner | State |
 |---|---|---|---|---|
-| M1 | Template + allowlist committed | `deploy/opencode/opencode.json.template` parses and matches the four-model allowlist | dsh | ready |
-| M2 | Installer + fixtures committed | dry-run default, timestamped backup, `--rollback`, temp-`HOME` fixtures green | dsh | ready |
-| M3 | PATH note committed | `deploy/opencode/README.md` names `~/.opencode/bin`, `/opt/homebrew/bin`, `1.15.10`, and "do not uninstall" | dsh | ready |
-| M4 | This PR green | exact check in §6 exits 0 and the output is pasted in the PR body | dsh | ready |
-| M5 | Apply on M1 (host) | config installed on M1, shell `PATH` fixed, `command -v opencode` verified | gate:hardware | gate |
+| M1 | Record committed | `docs/measurements.md` states the 32768 live cap and that `*-64k` is unverified | dsh | ready |
+| M2 | Plan + tasks committed | `agents/PLAN.md` and `agents/TASKS.md` carry owners and verify commands | dsh | ready |
+| M3 | This PR green | exact check in §6 exits 0; command + output pasted in the PR body | dsh | ready |
+| M4 | Review | Cursor reviews the exact head; reports `BLOCKING: 0` | cursor | ready |
+| M5 | Merge | João/CoS merges after M3 and M4; no agent merge | gate:jd | gate |
+| M6 | Real 64k test (only if a 64k label is wanted) | a clean no-swap 64k run is recorded on the serving host, then the label may be promoted | gate:hardware | gate |
 
 ## 4. Task breakdown
 
 Each row carries one owner (`owner:cursor`, `owner:dsh`, or a João-only gate)
 and the command that verifies it. GitHub issues are canonical; this table and
-`agents/TASKS.md` are the task view for LA-CFG-1.
+`agents/TASKS.md` are the task view for LA-DOC-1.
 
 | Issue | Task | Owner | Depends on | Verify with |
 |---|---|---|---|---|
-| — | Orient: read the open PRs/issues; record that `agents/` and `.cursor/rules/duo.mdc` are absent in this clone and PR #10 (LAT-9-CI) is still open | cursor | — | `gh pr list --state open`; `gh issue list --state open`; `test ! -e agents/STATE.json` |
-| — | Commit `opencode.json.template` with the frontend URL, four-model allowlist, `gemma4:26b` default, no `:cloud` model | dsh | above | `python3 -m json.tool deploy/opencode/opencode.json.template`; `! grep -q ':cloud' deploy/opencode/opencode.json.template` |
-| — | Commit `apply-opencode-config.sh` (dry-run default, timestamped backup, `--apply`, `--rollback`, template validation) | dsh | above | `scripts/apply-opencode-config.sh --help`; fixture test below |
-| — | Commit temp-`HOME` fixtures covering dry-run, apply, backup, rollback, rejected URL, rejected cloud model, PATH note | dsh | above | `scripts/tests/test_apply_opencode_config.sh` |
-| — | Commit the PATH-precedence note (managed `~/.opencode/bin` first; Homebrew 1.15.10 stays installed) | dsh | above | `grep -n 'opencode/bin\|/opt/homebrew/bin\|1.15.10\|uninstall' deploy/opencode/README.md` |
-| — | Run the exact check in §6 on the PR head and paste the output in the PR body | dsh | above | §6 exits 0 |
-| — | Cursor review of the exact head (scope fence, no forbidden state files, no host action) | cursor | above | review reports `BLOCKING: 0` |
-| — | Merge this PR (**Q-lacfg1-merge**) | gate:jd | review | João/CoS only; no agent merge |
-| — | Apply the config on M1 and fix `PATH` in the shell startup file, then verify (**Q-lacfg1-m1-apply**) | gate:hardware | merge + Q-lacfg1-path | on M1: `command -v opencode` = `$HOME/.opencode/bin/opencode`; `opencode --version` ≠ `1.15.10` |
-| — | Follow-up: run `make check` once PR #10 (LAT-9-CI) is on `main` (**Q-lacfg1-make-check**) | dsh | merge of #10 | `make check` exits 0 on `main` |
-| — | Follow-up: re-check the authoritative guard allowlist source and re-sync the template if it changes (**Q-lacfg1-guard-source**) | cursor | Q-lacfg1-guard-source | template model set == guard list; fixture green |
-| — | Follow-up: resolve the real-IP convention collision (**Q-lacfg1-real-ip**) | gate:jd | — | João ruling recorded in `agents/DECISIONS.md` by João/CoS |
+| — | Orient: read open PRs/issues; record that `agents/` and `.cursor/rules/duo.mdc` are absent from this clone and main is `53c69b2` | cursor | — | `gh pr list --state open`; `gh issue list --state open`; `test ! -e agents/STATE.json` |
+| — | Record in `docs/measurements.md` that 32768 is the live cap for the local agent and the guard, and that `*-64k` names are unverified | dsh | above | `grep -n 'LA-DOC-1' docs/measurements.md`; `grep -niE '\*-64k|unverified' docs/measurements.md` |
+| — | Keep the record docs-only: no config/code path in the diff | dsh | above | `git diff --name-only origin/main...HEAD` lists only `docs/measurements.md`, `agents/PLAN.md`, `agents/TASKS.md` |
+| — | Run exact check §6 on the PR head; paste command + output in the PR body | dsh | above | §6 exits 0; `ladoc1-exact-ok` |
+| — | Cursor review of the exact head (scope fence, no forbidden state files, record matches measured evidence) | cursor | above | review reports `BLOCKING: 0` |
+| — | Merge this PR (**Q-ladoc1-merge**) | gate:jd | review | João/CoS only; no agent merge |
+| — | Resolve the `agents/` collision with PR #11 (**Q-ladoc1-agents-collision**) | gate:jd | merge order | João/CoS decides merge order or asks for a forward-merge; no rebase, no history rewrite |
+| — | Confirm the authoritative guard allowlist source (**Q-ladoc1-guard-source**) | cursor | — | record's model set matches the guard list; no config edit |
+| — | Real 64k test, only if a 64k label is wanted (**Q-ladoc1-64k-test**) | gate:hardware | M5 + Q-ladoc1-guard-source | §6 hardware block records a no-swap 65536 run; otherwise the label stays unverified |
 
 ## 5. Interfaces and constraints
 
-- **Build/test (portable, no hardware):** the project's declared portable check
-  is `test -f README.md`. `make check` is **not on `main` yet**; PR #10
-  (LAT-9-CI) adds it. This task does not add a competing `Makefile`.
-- **Hardware/LAN:** **none in this PR.** Applying the config on M1 and editing
-  `~/.zshrc` are `gate:hardware` (host) actions; DSH does not run them.
-- **Irreversible steps:** none. The installer is dry-run by default, backs up
-  before writing, and has `--rollback`. Uninstalling the Homebrew copy is
-  explicitly out of scope.
-- **One entry point:** the only non-schema URL in the template must be
-  `http://100.80.26.89:8080/v1`. The installer refuses anything else, including
-  a direct gateway/Ollama port.
-- **Secrets:** the config uses the existing non-secret local key placeholder
-  (`lattice-local-noauth`); no token, key, or private value is committed.
+- **Build/test (portable, no hardware):** `make check` = `make docs-lint` +
+  `make secret-scan`. It is offline, needs only git + python3, and is the only
+  check this PR runs. `make test` (Go) is not needed for a docs-only diff.
+- **Hardware/LAN:** none in this PR. The real 64k test is `gate:hardware`;
+  DSH stops at the gate and never touches M1, M6, or the LAN.
+- **Source of truth:** `docs/measurements.md` "Context ceiling decision" (32768
+  measured, 65536 rejected: 13 GB resident, ~2.2 GB swap on the 16 GB host),
+  `cmd/lattice-gateway/main.go` (`maxContext` default 32768), and the per-model
+  `context` permissions in `deploy/gateway-providers.json` (M6 ceilings).
 - **Forbidden in this PR:** `RUN.md`, `agents/STATE.json`, `agents/DIGEST.md`,
-  `agents/DECISIONS.md`, `STATE.json`, `main` push, merge, deploy, flash,
-  uninstall, host or LAN action.
+  `agents/DECISIONS.md`, `STATE.json`, a `cursor/**` branch, a `main` push, a
+  merge, a deploy, a flash, or any config/code edit.
 
 ## 6. Exact check DSH must run
 
@@ -108,101 +98,73 @@ case "$(git rev-parse --abbrev-ref HEAD)" in
   *) echo "FAIL: branch must be duo/**"; exit 1 ;;
 esac
 
-git fetch origin main
-git diff --name-only origin/main...HEAD | sort | tee /tmp/lacfg1-files.txt
-git diff --name-only origin/main...HEAD | grep -Ev \
-  '^(deploy/opencode/(opencode\.json\.template|README\.md)|scripts/apply-opencode-config\.sh|scripts/tests/test_apply_opencode_config\.sh|agents/(PLAN|TASKS)\.md)$' \
-  && { echo "FAIL: path outside the LA-CFG-1 fence"; exit 1; } || echo "fence-ok"
-! grep -Eq '^(RUN\.md|STATE\.json|agents/(STATE\.json|DIGEST\.md|DECISIONS\.md))$' /tmp/lacfg1-files.txt \
+echo "--- diff fence ---"
+git diff --name-only origin/main...HEAD | sort | tee /tmp/ladoc1-files.txt
+git diff --name-only origin/main...HEAD \
+  | grep -Ev '^(agents/(PLAN|TASKS)\.md|docs/measurements\.md)$' \
+  && { echo "FAIL: path outside the LA-DOC-1 fence"; exit 1; } || echo "fence-ok"
+! grep -Eq '^(RUN\.md|STATE\.json|agents/(STATE\.json|DIGEST\.md|DECISIONS\.md))$' /tmp/ladoc1-files.txt \
   && echo "forbidden-state-absent-ok"
 git diff --check && echo "diff-check-ok"
 
-echo "--- project portable check ---"
-test -f README.md && echo "portable-check-ok"
+echo "--- portable check ---"
+make check
 
-echo "--- fixtures (temp HOME) ---"
-scripts/tests/test_apply_opencode_config.sh
-
-echo "--- config assertions ---"
-python3 -m json.tool deploy/opencode/opencode.json.template > /dev/null
-grep -q '"baseURL": "http://100.80.26.89:8080/v1"' deploy/opencode/opencode.json.template
-grep -q '"model": "lattice/gemma4:26b"' deploy/opencode/opencode.json.template
-! grep -q ':cloud' deploy/opencode/opencode.json.template
-echo "config-assertions-ok"
-
-echo "--- secret scan of the added files ---"
-if git diff --name-only origin/main...HEAD | xargs grep -nE \
-  '(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[baprs]-[A-Za-z0-9-]{10,})'; then
-  echo "FAIL: secret-shaped string"; exit 1
-else
-  echo "secret-scan: OK (0 findings)"
-fi
-
-echo "--- make check when it exists (PR #10) ---"
-if [ -f Makefile ] && grep -q '^check:' Makefile; then
-  make check
-else
-  echo "make check: not on main yet (PR #10 / LAT-9-CI); portable check used"
-fi
-
-echo "lacfg1-exact-ok"
+echo "--- record assertions ---"
+grep -n 'LA-DOC-1' docs/measurements.md
+grep -n '32768' docs/measurements.md
+grep -niE 'unverified|\*-64k' docs/measurements.md
+grep -n 'owner:cursor' agents/TASKS.md
+grep -n 'owner:dsh' agents/TASKS.md
+grep -n 'gate:hardware' agents/TASKS.md
+grep -n 'make check' agents/PLAN.md agents/TASKS.md
+echo "ladoc1-exact-ok"
 ```
 
 **Expected:** exit 0 with `branch-prefix-ok`, `fence-ok`,
-`forbidden-state-absent-ok`, `diff-check-ok`, `portable-check-ok`,
-`fixtures: 25 passed, 0 failed`, `config-assertions-ok`,
-`secret-scan: OK (0 findings)`, and `lacfg1-exact-ok`. If PR #10 has landed,
-`make check` runs too and must be green.
+`forbidden-state-absent-ok`, `diff-check-ok`, `docs-lint: OK`,
+`secret-scan: OK (0 findings)`, the record assertion lines, and
+`ladoc1-exact-ok`.
 
-**Host step (gated, not run by DSH):**
+**Hardware step — `gate:hardware`, NOT run by this PR.** Only needed if a 64k
+label is wanted, and only after M5. One heavy job at a time; never stack heavy
+models. On the host that would serve the 64k window (M6, 32 GB):
 
 ```bash
-# On the Mac M1, after merge and with gate:hardware cleared:
-scripts/apply-opencode-config.sh            # dry-run: inspect the diff
-scripts/apply-opencode-config.sh --apply    # writes + timestamped backup
-export PATH="$HOME/.opencode/bin:$PATH"     # in ~/.zshrc, above Homebrew's dir
-hash -r
-command -v opencode                         # $HOME/.opencode/bin/opencode
-opencode --version                          # not 1.15.10
+# 1. baseline
+sysctl vm.swapusage
+# 2. load the exact model at 64k through the gateway, 1-token reply
+curl -sS -X POST 'http://<m6-gateway>:8081/v1/chat/completions' \
+  -H 'content-type: application/json' \
+  -d '{"model":"<model>","messages":[{"role":"user","content":"hi"}],"max_tokens":1,"options":{"num_ctx":65536}}'
+# 3. read the resident process, not `ollama serve`
+ps -o rss= -p "$(pgrep -f 'llama-server.*<model>')"
+# 4. second reading
+sysctl vm.swapusage
 ```
+
+**PASS** only if the swap delta is ~0 and RSS stays inside the host's measured
+headroom. Otherwise the 64k label stays **unverified** and the 32768 cap stands.
+Do not run this in this PR; do not promote a `*-64k` name on the strength of the
+name.
 
 ## 7. Open questions for João
 
-- [ ] **Q-lacfg1-merge** — merge this PR after DSH §6 is green and Cursor
-      reports `BLOCKING: 0`. Agents never merge.
-- [ ] **Q-lacfg1-real-ip** — `docs/README.md` says no real IP addresses appear
-      in tracked files, but the acceptance criteria mandate the literal
-      `http://100.80.26.89:8080/v1`. This PR follows the acceptance criteria
-      (the URL is the single documented tailnet entry point). Confirm that this
-      one address is allowed in `deploy/opencode/`, or choose the alternative
-      (placeholder/env substitution in the template plus a required variable at
-      apply time). This is João's ruling, not DSH's or Cursor's.
-- [ ] **Q-lacfg1-m1-apply** — who applies this on M1 and edits the shell
-      startup file? This is host work behind `gate:hardware`; DSH must not run
-      it. Requires merge plus a cleared gate.
-- [ ] **Q-lacfg1-path** — which startup file and which managed directory is
-      canonical (`~/.opencode/bin/opencode` as in the existing M1 engine, vs a
-      versioned install)? The note assumes `~/.opencode/bin`; confirm no later
-      `PATH` line re-prepends Homebrew.
-- [ ] **Q-lacfg1-guard-source** — is `deploy/gateway-providers.json` the
-      authoritative guard allowlist, or does the guard publish its own list?
-      The template is pinned to the four names in the task; if the guard list
-      changes, the template, the installer's expected list, and the fixture
-      must change together.
-- [ ] **Q-lacfg1-make-check** — `make check` does not exist on `main` yet
-      (PR #10 / LAT-9-CI is open). This PR uses the project's portable check
-      and does not add a competing `Makefile`. After #10 merges, re-run
-      `make check` on `main`.
-- [ ] **Q-lacfg1-cloud-removal** — confirm the live M1 file no longer carries
-      the removed cloud model after the apply. That is host-side verification
-      behind the same `gate:hardware`.
-
-## 8. Files
-
-| file | responsibility |
-|---|---|
-| `deploy/opencode/opencode.json.template` | committed config: one frontend URL, four-model allowlist, `gemma4:26b` default, no cloud model |
-| `deploy/opencode/README.md` | usage, allowlist, backup/rollback, PATH-precedence note |
-| `scripts/apply-opencode-config.sh` | validate + dry-run/apply/rollback installer |
-| `scripts/tests/test_apply_opencode_config.sh` | fixtures on throwaway `HOME`s |
-| `agents/PLAN.md`, `agents/TASKS.md` | this plan and its task view |
+- [ ] **Q-ladoc1-merge** — merge after DSH §6 is green and Cursor reports
+      `BLOCKING: 0`. Agents never merge.
+- [ ] **Q-ladoc1-agents-collision** — PR #11 (`LA-CFG-1`) also creates
+      `agents/PLAN.md` and `agents/TASKS.md` from base `a14062c`, while `main`
+      (`53c69b2`) has neither. Both PRs add the same paths, so whichever merges
+      second conflicts. Choose merge order or ask for a forward-merge; no rebase
+      and no history rewrite by an agent.
+- [ ] **Q-ladoc1-guard-source** — is `deploy/gateway-providers.json` (or the
+      OpenCode allowlist) the authoritative guard list, or does it live outside
+      this repo? This record names the live cap only; it does not add or rename
+      models.
+- [ ] **Q-ladoc1-64k-test** — do we actually want a 64k variant? If yes, it needs
+      the `gate:hardware` run above and a follow-up docs/config PR; if no, keep
+      32768 and treat every `*-64k` name as unverified indefinitely.
+- [ ] **Q-ladoc1-make-check** — `~/work/duo/projects.yaml` still records
+      `portable_check: test -f README.md` and `onboarded: false` for this repo.
+      Only João/CoS can change it, after merge, to `make check` /
+      `onboarded: true`.
