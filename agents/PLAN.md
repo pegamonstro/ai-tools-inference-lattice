@@ -1,92 +1,115 @@
 # PLAN.md — ai-tools-inference-lattice
 
-> **Owner: Cursor cloud agent.** DSH never edits this file. Changes arrive by PR.
-> This clone had no `agents/` directory when LA-DOC-1 started (main is
-> `53c69b2`); this PR creates `PLAN.md` and `TASKS.md` for this task only.
-> Last updated: 2026-12-01.
+> **Owner: Cursor cloud agent.** DSH never edits this file on `main`; changes
+> arrive by PR. This revision is the **DSH plan fallback** (Cursor is over its
+> monthly pace and remains the reviewer), so DSH authors the plan text and
+> Cursor reviews it through the task PR. Last updated: 2026-12-01.
 
-**Task id:** `ai-tools-inferen-chief-of-staff-ad4f66`
-**Goal:** LA-DOC-1 — docs-only record that **32768 is the live context cap**
-for the local agent and the Lattice guard, and that any **`*-64k` model name is
-unverified** until a real 64k test passes.
-**Base:** `origin/main` @ `53c69b2`; `main` is not moved by this task.
-**Delivery:** exactly one docs-only PR from
-`duo/ai-tools-inferen-chief-of-staff-ad4f66` (DSH plan fallback: Cursor is over
-its monthly pace and remains the reviewer; this branch must never be
-`cursor/**`).
+**Task id:** `ai-tools-inferen-chief-of-staff-862f0b`
+**Goal:** CLOG-LAT-11-MERGE-MAIN — forward-merge `main` into the Lattice PR
+**#11** branch (`LA-CFG-1`) so the PR stops reporting `CONFLICTING`, without a
+rebase or force-push. The local agent is João's top priority (t1899u/t1904u);
+the partner reviewed #11 and reported no objection on 1 Dec 13:05.
+**Base:** `origin/main` @ `5987cb1` (PR #13 / LA-DOC-1 merged).
+**Delivery:** exactly one PR from `duo/ai-tools-inferen-chief-of-staff-862f0b`
+(never `cursor/**`). Cursor reviews; João/CoS merges.
 
 ## 1. Objective
 
-Stop the repo and the local agent from treating a 64k-sounding model name as a
-measured 64k capability. Record, in one place, that:
+PR #11 adds six paths from base `a14062c`; `main` has since moved to `5987cb1`
+because PR #13 (`LA-DOC-1`) added `agents/PLAN.md` and `agents/TASKS.md` plus the
+**32768 live context cap** record. Both PRs *add* the same two `agents/` paths,
+so #11 is now `CONFLICTING`. This task makes the real two-parent merge commit
+that `main` → `#11` needs, resolves the two add/add conflicts by **keeping
+#13's 32k-cap docs**, and leaves #11's own patch (the OpenCode config, installer,
+fixtures, and PATH note) byte-for-byte unchanged.
 
-- the live cap enforced by the gateway and declared by the local agent / guard
-  allowlist is **32768**;
-- larger per-model values in `deploy/gateway-providers.json` are M6 *permissions*
-  backed by M6 measurements, not a raise of the 16 GB local-agent/guard cap;
-- a `*-64k` name is a **label**, and stays unverified until the gated hardware
-  test in §6 records a clean (no-swap) 64k run.
-
-Done means the record exists in a project doc, `agents/PLAN.md` and
-`agents/TASKS.md` describe the work with owners and verify commands, and this PR
-is green on `make check` (docs lint + secret scan).
+Done means: #11 has a merge commit whose second parent is current `main`; the
+conflicts in `agents/PLAN.md` and `agents/TASKS.md` are resolved in favour of
+`main`'s #13 versions; the four LA-CFG-1 code/config paths are unchanged;
+`make check` is green on the merged tree; and GitHub reports PR #11
+`mergeable: MERGEABLE`, `mergeStateStatus: CLEAN`.
 
 ## 2. Scope
 
-- **In:** `docs/measurements.md` (the record), and this `agents/PLAN.md` +
-  `agents/TASKS.md` pair.
-- **Out (non-goals):** no Go source, config, deploy file, plist, env, workflow,
-  spec, or existing benchmark edit; no change to `deploy/gateway-providers.json`
-  or the gateway's `maxContext`; no model rename, no allowlist edit; no
-  hardware, LAN, rpi4, M1, or M6 action; no merge.
+- **In:** the forward-merge commit on PR #11's branch
+  `duo/ai-tools-inferen-chief-of-staff-1313ed`, and this `agents/PLAN.md` +
+  `agents/TASKS.md` pair on the task branch.
+- **Out (non-goals):** no rebase, no force-push, no history rewrite, no push to
+  `main`; no change to #11's code/config/fixture/PATH-note content; no Go,
+  gateway, deploy-service, plist, env, workflow, or spec edit; no merge by an
+  agent; no hardware, LAN, rpi4, M1, or M6 action.
 
-## 3. Milestones
+## 3. Preserved record (from #13 / LA-DOC-1 — must not regress)
+
+`docs/measurements.md` and the merged `main` copy of `agents/PLAN.md` record
+that **32768 is the live context cap** for the local agent and the Lattice
+guard, and that any **`*-64k` model name is unverified** until a clean
+(no-swap) 64k hardware run passes. The #11 conflict resolution keeps `main`'s
+version of `agents/PLAN.md` and `agents/TASKS.md` verbatim, so this record is
+not dropped by the forward-merge. This task does not edit `docs/measurements.md`.
+
+## 4. Milestones
 
 | # | Milestone | Exit criteria | Owner | State |
 |---|---|---|---|---|
-| M1 | Record committed | `docs/measurements.md` states the 32768 live cap and that `*-64k` is unverified | dsh | ready |
-| M2 | Plan + tasks committed | `agents/PLAN.md` and `agents/TASKS.md` carry owners and verify commands | dsh | ready |
-| M3 | This PR green | exact check in §6 exits 0; command + output pasted in the PR body | dsh | ready |
-| M4 | Review | Cursor reviews the exact head; reports `BLOCKING: 0` | cursor | ready |
-| M5 | Merge | João/CoS merges after M3 and M4; no agent merge | gate:jd | gate |
-| M6 | Real 64k test (only if a 64k label is wanted) | a clean no-swap 64k run is recorded on the serving host, then the label may be promoted | gate:hardware | gate |
+| M1 | Branch state captured | #11 head `9947344`, `main` `5987cb1` recorded; remote head unchanged before push | dsh | ready |
+| M2 | Forward-merge committed | merge commit `3b48af6` has parents `9947344` and `5987cb1` | dsh | ready |
+| M3 | Conflicts resolved | `agents/PLAN.md` and `agents/TASKS.md` equal `main`'s #13 versions; 32768 record present | dsh | ready |
+| M4 | #11 patch unchanged | `git diff 9947344 -- deploy/opencode scripts/` is empty | dsh | ready |
+| M5 | Portable check | `make check` exits 0 on the merged tree (docs lint + secret scan) | dsh | ready |
+| M6 | Non-force push | `9947344..3b48af6` fast-forward push to the #11 branch; no force | dsh | ready |
+| M7 | #11 mergeable | GitHub reports PR #11 `mergeable: MERGEABLE`, `mergeStateStatus: CLEAN` | dsh | ready |
+| M8 | Task PR green | this PR's `make check` is green; command + output pasted in the PR body | dsh | ready |
+| M9 | Review | Cursor reviews the exact head and reports `BLOCKING: 0` | cursor | ready |
+| M10 | Merge | João/CoS merges #11 and this task PR after M9; no agent merge | gate:jd | gate |
 
-## 4. Task breakdown
+## 5. Task breakdown
 
 Each row carries one owner (`owner:cursor`, `owner:dsh`, or a João-only gate)
-and the command that verifies it. GitHub issues are canonical; this table and
-`agents/TASKS.md` are the task view for LA-DOC-1.
+and the command that verifies it. GitHub issues/PRs are canonical; this table
+and `agents/TASKS.md` are the task view for CLOG-LAT-11-MERGE-MAIN.
 
 | Issue | Task | Owner | Depends on | Verify with |
 |---|---|---|---|---|
-| — | Orient: read open PRs/issues; record that `agents/` and `.cursor/rules/duo.mdc` are absent from this clone and main is `53c69b2` | cursor | — | `gh pr list --state open`; `gh issue list --state open`; `test ! -e agents/STATE.json` |
-| — | Record in `docs/measurements.md` that 32768 is the live cap for the local agent and the guard, and that `*-64k` names are unverified | dsh | above | `grep -n 'LA-DOC-1' docs/measurements.md`; `grep -niE '\*-64k|unverified' docs/measurements.md` |
-| — | Keep the record docs-only: no config/code path in the diff | dsh | above | `git diff --name-only origin/main...HEAD` lists only `docs/measurements.md`, `agents/PLAN.md`, `agents/TASKS.md` |
-| — | Run exact check §6 on the PR head; paste command + output in the PR body | dsh | above | §6 exits 0; `ladoc1-exact-ok` |
-| — | Cursor review of the exact head (scope fence, no forbidden state files, record matches measured evidence) | cursor | above | review reports `BLOCKING: 0` |
-| — | Merge this PR (**Q-ladoc1-merge**) | gate:jd | review | João/CoS only; no agent merge |
-| — | Resolve the `agents/` collision with PR #11 (**Q-ladoc1-agents-collision**) | gate:jd | merge order | João/CoS decides merge order or asks for a forward-merge; no rebase, no history rewrite |
-| — | Confirm the authoritative guard allowlist source (**Q-ladoc1-guard-source**) | cursor | — | record's model set matches the guard list; no config edit |
-| — | Real 64k test, only if a 64k label is wanted (**Q-ladoc1-64k-test**) | gate:hardware | M5 + Q-ladoc1-guard-source | §6 hardware block records a no-swap 65536 run; otherwise the label stays unverified |
+| — | Orient: read open PRs/issues; confirm #13 is merged, #11 is the only conflicting open PR, and `agents/` now exists on `main` | cursor | — | `gh pr list --state open`; `gh pr view 11 --json mergeable,mergeStateStatus`; `test -e agents/PLAN.md` |
+| — | Capture the exact heads before touching #11 (`9947344`) and current `main` (`5987cb1`) | dsh | above | `git ls-remote origin refs/heads/duo/ai-tools-inferen-chief-of-staff-1313ed refs/heads/main`; `git rev-parse --short origin/main` |
+| — | Create a real two-parent merge of `main` into #11's branch (no rebase, no force) in a writable clone | dsh | above | `git log -1 --pretty='%h %p'` shows two parents: `9947344 5987cb1` |
+| — | Resolve the add/add conflicts in `agents/PLAN.md` and `agents/TASKS.md` by keeping #13's 32k-cap docs | dsh | above | `git diff --quiet origin/main -- agents/PLAN.md agents/TASKS.md`; `grep -c '32768' agents/PLAN.md docs/measurements.md` |
+| — | Prove #11's own patch is unchanged: config, installer, fixtures, PATH note | dsh | above | `git diff 9947344 -- deploy/opencode scripts/apply-opencode-config.sh scripts/tests/test_apply_opencode_config.sh` is empty |
+| — | Run the project portable check on the merged tree | dsh | above | `make check` exits 0; `docs-lint: OK`; `secret-scan: OK (0 findings)` |
+| — | Push the merge commit to #11's branch as a fast-forward (never `--force`) | dsh | above | `git ls-remote origin refs/heads/duo/ai-tools-inferen-chief-of-staff-1313ed` = `3b48af6`; push reports `9947344..3b48af6` |
+| — | Confirm GitHub reports #11 mergeable clean | dsh | push | `gh pr view 11 --json mergeable,mergeStateStatus` → `MERGEABLE` / `CLEAN` |
+| — | Update this `agents/PLAN.md` and `agents/TASKS.md` for the goal and open the task PR | dsh | above | `git diff --name-only origin/main...HEAD` lists only `agents/PLAN.md`, `agents/TASKS.md` |
+| — | Run §7 exact check on the task PR head and paste command + output in the PR body | dsh | above | §7 exits 0; `lat11-exact-ok` |
+| — | Cursor review of the exact head (scope fence, #11 patch unchanged, 32k docs kept, no forbidden state files) | cursor | above | review reports `BLOCKING: 0` |
+| — | Merge PR #11, then this task PR (**Q-lat11-merge**) | gate:jd | review | João/CoS only; no agent merge |
+| — | Re-confirm the real-IP ruling for #11's `100.80.26.89` (**Q-lat11-real-ip**, carried from **Q-lacfg1-real-ip**) | gate:jd | — | João ruling recorded by João/CoS; no agent edit |
+| — | Apply #11's OpenCode config + `PATH` on M1 (**Q-lat11-m1-apply**, carried from Q-lacfg1-m1-apply) | gate:hardware | merge + Q-lacfg1-path | on M1: `command -v opencode` = `$HOME/.opencode/bin/opencode`; `opencode --version` ≠ `1.15.10` |
 
-## 5. Interfaces and constraints
+## 6. Interfaces and constraints
 
 - **Build/test (portable, no hardware):** `make check` = `make docs-lint` +
-  `make secret-scan`. It is offline, needs only git + python3, and is the only
-  check this PR runs. `make test` (Go) is not needed for a docs-only diff.
-- **Hardware/LAN:** none in this PR. The real 64k test is `gate:hardware`;
-  DSH stops at the gate and never touches M1, M6, or the LAN.
-- **Source of truth:** `docs/measurements.md` "Context ceiling decision" (32768
-  measured, 65536 rejected: 13 GB resident, ~2.2 GB swap on the 16 GB host),
-  `cmd/lattice-gateway/main.go` (`maxContext` default 32768), and the per-model
-  `context` permissions in `deploy/gateway-providers.json` (M6 ceilings).
+  `make secret-scan`. Offline, needs only git + python3; it is the CI check
+  (`.github/workflows/ci.yml`). `make test` (Go) is out of scope for this
+  docs-only task PR.
+- **Merge mechanics:** forward-merge only. The push to the #11 branch must be a
+  non-force fast-forward (`9947344..3b48af6`). Never rebase, never rewrite #11's
+  history, never push to `main`.
+- **Conflict policy:** for `agents/PLAN.md` and `agents/TASKS.md`, `main`'s
+  #13-completed body wins so the 32768 live-cap record is preserved. #11's four
+  code/config paths are not edited.
+- **Hardware/LAN:** none for the merge. The only hardware step is #11's
+  pre-existing M1 apply gate; DSH stops at `gate:hardware` and does not touch
+  M1, M6, rpi4, or the LAN.
 - **Forbidden in this PR:** `RUN.md`, `agents/STATE.json`, `agents/DIGEST.md`,
   `agents/DECISIONS.md`, `STATE.json`, a `cursor/**` branch, a `main` push, a
-  merge, a deploy, a flash, or any config/code edit.
+  merge, a deploy, a flash, or any code/config edit.
 
-## 6. Exact check DSH must run
+## 7. Exact check DSH must run
 
-Portable, offline, no hardware (run from the task branch):
+Portable, hardware-free; run from the task branch. Replace `<merge-commit>` with
+the pushed #11 merge commit (`3b48af6`) when re-verifying.
 
 ```bash
 set -euo pipefail
@@ -98,73 +121,62 @@ case "$(git rev-parse --abbrev-ref HEAD)" in
   *) echo "FAIL: branch must be duo/**"; exit 1 ;;
 esac
 
-echo "--- diff fence ---"
-git diff --name-only origin/main...HEAD | sort | tee /tmp/ladoc1-files.txt
+echo "--- task-PR diff fence ---"
+git diff --name-only origin/main...HEAD | sort | tee /tmp/lat11-files.txt
 git diff --name-only origin/main...HEAD \
-  | grep -Ev '^(agents/(PLAN|TASKS)\.md|docs/measurements\.md)$' \
-  && { echo "FAIL: path outside the LA-DOC-1 fence"; exit 1; } || echo "fence-ok"
-! grep -Eq '^(RUN\.md|STATE\.json|agents/(STATE\.json|DIGEST\.md|DECISIONS\.md))$' /tmp/ladoc1-files.txt \
+  | grep -Ev '^agents/(PLAN|TASKS)\.md$' \
+  && { echo "FAIL: path outside the CLOG-LAT-11 fence"; exit 1; } || echo "fence-ok"
+! grep -Eq '^(RUN\.md|STATE\.json|agents/(STATE\.json|DIGEST\.md|DECISIONS\.md))$' /tmp/lat11-files.txt \
   && echo "forbidden-state-absent-ok"
 git diff --check && echo "diff-check-ok"
 
 echo "--- portable check ---"
 make check
 
-echo "--- record assertions ---"
-grep -n 'LA-DOC-1' docs/measurements.md
+echo "--- preserved 32k record ---"
 grep -n '32768' docs/measurements.md
 grep -niE 'unverified|\*-64k' docs/measurements.md
-grep -n 'owner:cursor' agents/TASKS.md
-grep -n 'owner:dsh' agents/TASKS.md
-grep -n 'gate:hardware' agents/TASKS.md
-grep -n 'make check' agents/PLAN.md agents/TASKS.md
-echo "ladoc1-exact-ok"
+
+echo "--- #11 forward-merge assertions (network) ---"
+merge_sha=$(git ls-remote origin refs/heads/duo/ai-tools-inferen-chief-of-staff-1313ed | cut -f1)
+echo "pr11-head=$merge_sha"
+test "$merge_sha" = "3b48af6b54121c1fce6080765b7e7f0c28468b43" && echo "pr11-head-ok"
+gh pr view 11 --json mergeable,mergeStateStatus --jq '"pr11=\(.mergeable)/\(.mergeStateStatus)"'
+echo "lat11-exact-ok"
 ```
 
 **Expected:** exit 0 with `branch-prefix-ok`, `fence-ok`,
 `forbidden-state-absent-ok`, `diff-check-ok`, `docs-lint: OK`,
-`secret-scan: OK (0 findings)`, the record assertion lines, and
-`ladoc1-exact-ok`.
+`secret-scan: OK (0 findings)`, the 32k record lines, `pr11-head-ok`,
+`pr11=MERGEABLE/CLEAN`, and `lat11-exact-ok`.
 
-**Hardware step — `gate:hardware`, NOT run by this PR.** Only needed if a 64k
-label is wanted, and only after M5. One heavy job at a time; never stack heavy
-models. On the host that would serve the 64k window (M6, 32 GB):
+**Hardware step — `gate:hardware`, NOT run by this PR.** There is no hardware
+step for the merge itself. It is listed only because #11 already carries the M1
+apply gate (`Q-lat11-m1-apply`), inherited from LA-CFG-1; it is performed by a
+human on M1 after merge, never by DSH from this task:
 
 ```bash
-# 1. baseline
-sysctl vm.swapusage
-# 2. load the exact model at 64k through the gateway, 1-token reply
-curl -sS -X POST 'http://<m6-gateway>:8081/v1/chat/completions' \
-  -H 'content-type: application/json' \
-  -d '{"model":"<model>","messages":[{"role":"user","content":"hi"}],"max_tokens":1,"options":{"num_ctx":65536}}'
-# 3. read the resident process, not `ollama serve`
-ps -o rss= -p "$(pgrep -f 'llama-server.*<model>')"
-# 4. second reading
-sysctl vm.swapusage
+# On M1 only, after João's gate:
+scripts/apply-opencode-config.sh --help          # dry-run is the default
+scripts/apply-opencode-config.sh --apply
+command -v opencode                              # expect $HOME/.opencode/bin/opencode
+opencode --version                               # expect != 1.15.10 (Homebrew shadowed)
 ```
 
-**PASS** only if the swap delta is ~0 and RSS stays inside the host's measured
-headroom. Otherwise the 64k label stays **unverified** and the 32768 cap stands.
-Do not run this in this PR; do not promote a `*-64k` name on the strength of the
-name.
+## 8. Open questions for João
 
-## 7. Open questions for João
-
-- [ ] **Q-ladoc1-merge** — merge after DSH §6 is green and Cursor reports
-      `BLOCKING: 0`. Agents never merge.
-- [ ] **Q-ladoc1-agents-collision** — PR #11 (`LA-CFG-1`) also creates
-      `agents/PLAN.md` and `agents/TASKS.md` from base `a14062c`, while `main`
-      (`53c69b2`) has neither. Both PRs add the same paths, so whichever merges
-      second conflicts. Choose merge order or ask for a forward-merge; no rebase
-      and no history rewrite by an agent.
-- [ ] **Q-ladoc1-guard-source** — is `deploy/gateway-providers.json` (or the
-      OpenCode allowlist) the authoritative guard list, or does it live outside
-      this repo? This record names the live cap only; it does not add or rename
-      models.
-- [ ] **Q-ladoc1-64k-test** — do we actually want a 64k variant? If yes, it needs
-      the `gate:hardware` run above and a follow-up docs/config PR; if no, keep
-      32768 and treat every `*-64k` name as unverified indefinitely.
-- [ ] **Q-ladoc1-make-check** — `~/work/duo/projects.yaml` still records
-      `portable_check: test -f README.md` and `onboarded: false` for this repo.
-      Only João/CoS can change it, after merge, to `make check` /
-      `onboarded: true`.
+- [ ] **Q-lat11-merge** — merge PR #11 first (now forward-merged and clean), then
+      this task PR. Agents never merge.
+- [ ] **Q-lat11-real-ip** — #11 carries the literal tailnet URL
+      `http://100.80.26.89:8080/v1`; `docs/README.md` prefers placeholders.
+      Confirm the exception for `deploy/opencode/` or require env substitution.
+      (Carried from **Q-lacfg1-real-ip**; not decided by an agent.)
+- [ ] **Q-lat11-agents-docs** — this resolution keeps `main`'s #13
+      `agents/PLAN.md`/`agents/TASKS.md` and drops #11's older per-task copies.
+      Confirm that is the desired single-source-of-truth outcome; otherwise a
+      follow-up docs PR can merge both task views.
+- [ ] **Q-lat11-m1-apply** — apply #11's config on M1 and fix shell `PATH`
+      (`gate:hardware`). Only after merge; DSH stops at the gate.
+- [ ] **Q-lat11-make-check** — `~/work/duo/projects.yaml` still records
+      `portable_check: test -f README.md` and `onboarded: false`; only João/CoS
+      can point it at `make check` / `onboarded: true`.
