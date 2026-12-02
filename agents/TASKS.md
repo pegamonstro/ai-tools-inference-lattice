@@ -27,9 +27,9 @@ Status legend: `DONE` | `READY` | `GATE-JD` | `gate:hardware` | `SKIPPED`.
 | T4 | owner:dsh | DONE | Prove #11's own patch is unchanged: `opencode.json.template`, `deploy/opencode/README.md`, installer, fixtures | `git diff 9947344 -- deploy/opencode scripts/apply-opencode-config.sh scripts/tests/test_apply_opencode_config.sh` is empty; `scripts/tests/test_apply_opencode_config.sh` |
 | T5 | owner:dsh | DONE | Run the project portable check on the merged tree | `make check` exits 0; `docs-lint: OK`; `secret-scan: OK (0 findings)` |
 | T6 | owner:dsh | DONE | Push the merge commit to #11's branch as a fast-forward; never `--force` | push reports `9947344..3b48af6`; `git ls-remote origin refs/heads/duo/ai-tools-inferen-chief-of-staff-1313ed` = `3b48af6` |
-| T7 | owner:dsh | READY | Confirm GitHub now reports PR #11 mergeable clean | `gh pr view 11 --json mergeable,mergeStateStatus` → `MERGEABLE` / `CLEAN` |
+| T7 | owner:dsh | DONE | Confirm GitHub now reports PR #11 mergeable clean | `gh pr view 11 --json mergeable,mergeStateStatus` → `MERGEABLE` / `CLEAN` |
 | T8 | owner:dsh | DONE | Update `agents/PLAN.md` and `agents/TASKS.md` for this goal and open the task PR | `git diff --name-only origin/main...HEAD` lists only `agents/PLAN.md`, `agents/TASKS.md` |
-| T9 | owner:dsh | READY | Run **Exact check §7** from `agents/PLAN.md` on the task PR head; mirror command + output in the PR body | §7 exits 0; `lat11-exact-ok` |
+| T9 | owner:dsh | DONE | Run **Exact check §7** from `agents/PLAN.md` on the task PR head; mirror command + output in the PR body | §7 exits 0; `lat11-exact-ok` |
 | T10 | owner:cursor | READY | Review the exact task-PR head and the #11 merge commit: scope fence, #11 patch unchanged, 32k docs kept, no forbidden state files | Review reports `BLOCKING: 0` |
 | T11 | gate:jd | GATE-JD | **Q-lat11-merge** — merge PR #11 first, then this task PR, after T10 | João/CoS merges; no agent merge |
 | T12 | gate:jd | GATE-JD | **Q-lat11-real-ip** — confirm #11 may carry the literal `100.80.26.89` frontend URL or must use a placeholder/env | João ruling recorded by João/CoS; no agent edit |
