@@ -6,9 +6,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -109,6 +111,12 @@ func loadProviders(cfgPath string) (*providerRegistry, map[string]Provider, erro
 			provs[p.Name] = &MfluxProvider{Endpoint: p.Endpoint, name: p.Kind}
 		case "speech":
 			provs[p.Name] = &SpeechProvider{Endpoint: p.Endpoint}
+		case "afm":
+			afm, err := newAFMProvider(p.Endpoint)
+			if err != nil {
+				return nil, nil, fmt.Errorf("provider %q: %w", p.Name, err)
+			}
+			provs[p.Name] = afm
 		default:
 			return nil, nil, fmt.Errorf("provider %q has unknown kind %q", p.Name, p.Kind)
 		}
@@ -184,6 +192,9 @@ func (reg *providerRegistry) announcedCapabilities() []string {
 		case "speech":
 			add("speech_recognition")
 			add("speech_synthesis")
+		case "afm":
+			// On-device AFM is chat-only here: no embeddings and no tool
+			// calling are announced until the helper implements them.
 		}
 	}
 	return caps
@@ -453,6 +464,310 @@ func (p *MLXProvider) ExecuteStream(ctx context.Context, req Request, w http.Res
 			TotalTokens:      promptTokens + completionTokens,
 		},
 	}, true, nil
+}
+
+// afmEndpoint is the parsed address of the Mac-local AFM helper. The helper is
+// the only sanctioned path to on-device Apple Foundation Models: a code-signed
+// process bound to 127.0.0.1 or a 0600 Unix socket, never `fm serve` on a
+// network port (LAT-AFM-0 licence conditions 2 and 8). Parsing happens at
+// startup so a misconfigured providers file fails loudly instead of exposing
+// AFM beyond loopback at request time.
+type afmEndpoint struct {
+	base string
+	dial func(ctx context.Context, network, addr string) (net.Conn, error)
+}
+
+// parseAFMEndpoint accepts only the two local-only shapes the AFM helper may
+// listen on: an http(s) loopback URL, or a unix:// absolute socket path.
+func parseAFMEndpoint(raw string) (afmEndpoint, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return afmEndpoint{}, fmt.Errorf("afm provider requires a loopback endpoint (127.0.0.1, [::1], localhost, or unix:///path/to.sock)")
+	}
+
+	if strings.HasPrefix(raw, "unix://") {
+		path := strings.TrimPrefix(raw, "unix://")
+		if path == "" || !filepath.IsAbs(path) {
+			return afmEndpoint{}, fmt.Errorf("afm unix endpoint %q must be an absolute socket path", raw)
+		}
+		dialer := &net.Dialer{}
+		return afmEndpoint{
+			base: "http://localhost",
+			dial: func(ctx context.Context, network, addr string) (net.Conn, error) {
+				return dialer.DialContext(ctx, "unix", path)
+			},
+		}, nil
+	}
+
+	u, err := url.Parse(raw)
+	if err != nil {
+		return afmEndpoint{}, fmt.Errorf("afm endpoint %q is not a URL: %w", raw, err)
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return afmEndpoint{}, fmt.Errorf("afm endpoint %q must be http(s) loopback or unix://", raw)
+	}
+	if u.User != nil {
+		return afmEndpoint{}, fmt.Errorf("afm endpoint %q must not carry credentials", raw)
+	}
+	host := u.Hostname()
+	if host == "" {
+		return afmEndpoint{}, fmt.Errorf("afm endpoint %q has no host", raw)
+	}
+	if host != "localhost" {
+		ip := net.ParseIP(host)
+		if ip == nil || !ip.IsLoopback() {
+			return afmEndpoint{}, fmt.Errorf("afm endpoint %q must be loopback (127.0.0.1, [::1], localhost) or unix://; the helper is never networked", raw)
+		}
+	}
+	return afmEndpoint{base: strings.TrimRight(raw, "/")}, nil
+}
+
+// AFMProvider is an HTTP client for the Mac-local Apple Foundation Models
+// helper. It is chat-only and deliberately narrow: the helper owns the
+// on-device model, so there are no tools, no embeddings, and no num_ctx control
+// — exactly the MLX split. Its endpoint is validated as loopback at load time,
+// and acquire serialises calls so the licence's concurrency-1 rule holds even
+// if the gateway's own slot count is raised.
+type AFMProvider struct {
+	Endpoint string
+
+	dial func(ctx context.Context, network, addr string) (net.Conn, error)
+
+	semOnce sync.Once
+	sem     chan struct{}
+
+	transportOnce sync.Once
+	transport     *http.Transport
+}
+
+func newAFMProvider(endpoint string) (*AFMProvider, error) {
+	ep, err := parseAFMEndpoint(endpoint)
+	if err != nil {
+		return nil, err
+	}
+	return &AFMProvider{Endpoint: ep.base, dial: ep.dial}, nil
+}
+
+func (p *AFMProvider) Name() string { return "afm" }
+
+func (p *AFMProvider) httpTransport() *http.Transport {
+	p.transportOnce.Do(func() {
+		t := http.DefaultTransport.(*http.Transport).Clone()
+		t.ResponseHeaderTimeout = ollamaTimeout()
+		if p.dial != nil {
+			t.DialContext = p.dial
+		}
+		p.transport = t
+	})
+	return p.transport
+}
+
+// acquire takes the helper's single in-flight slot, waiting for it (or for the
+// caller's context). The licence allows exactly one AFM completion at a time;
+// the gateway's local slot normally serialises too, but the helper contract
+// must not depend on a deployment raising LATTICE_GATEWAY_MAX_SLOTS.
+func (p *AFMProvider) acquire(ctx context.Context) (func(), error) {
+	p.semOnce.Do(func() { p.sem = make(chan struct{}, 1) })
+	select {
+	case p.sem <- struct{}{}:
+		return func() { <-p.sem }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+// Execute POSTs a chat-only completion to the local helper. Its response is
+// already OpenAI-shaped, so it decodes straight into the gateway's Response.
+func (p *AFMProvider) Execute(ctx context.Context, req Request) (*Response, error) {
+	release, err := p.acquire(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+
+	maxTokens := resolveMaxTokens(req)
+	resp, err := p.post(ctx, req, maxTokens, false, true)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, afmHelperError(resp)
+	}
+
+	var out Response
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return nil, err
+	}
+	if len(out.Choices) > 0 {
+		out.Choices[0].FinishReason = finishReasonFromUpstream(
+			out.Choices[0].FinishReason,
+			out.Usage.CompletionTokens,
+			maxTokens,
+			len(out.Choices[0].Message.ToolCalls) > 0,
+		)
+	}
+	return &out, nil
+}
+
+// ExecuteStream streams the helper's answer as OpenAI-compatible SSE, the same
+// client contract as MLXProvider.ExecuteStream (finish_reason, [DONE]). The
+// helper is asked for include_usage so the terminal chunk carries token counts.
+func (p *AFMProvider) ExecuteStream(ctx context.Context, req Request, w http.ResponseWriter) (*Response, bool, error) {
+	release, err := p.acquire(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	defer release()
+
+	maxTokens := resolveMaxTokens(req)
+	resp, err := p.post(ctx, req, maxTokens, true, false)
+	if err != nil {
+		return nil, false, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, false, afmHelperError(resp)
+	}
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.WriteHeader(http.StatusOK)
+	flusher, _ := w.(http.Flusher)
+
+	id := "chatcmpl-" + req.Routing.RequestID
+	created := time.Now().Unix()
+	model := req.Model
+	promptTokens, completionTokens := 0, 0
+	upstreamFinish := ""
+	var content strings.Builder
+
+	scanner := bufio.NewScanner(resp.Body)
+	scanner.Buffer(make([]byte, 0, 64<<10), 1<<20)
+	for scanner.Scan() {
+		line := scanner.Bytes()
+		if !bytes.HasPrefix(line, []byte("data:")) {
+			continue
+		}
+		data := bytes.TrimSpace(bytes.TrimPrefix(line, []byte("data:")))
+		if len(data) == 0 || bytes.Equal(data, []byte("[DONE]")) {
+			continue
+		}
+		var ev struct {
+			ID      string `json:"id"`
+			Created int64  `json:"created"`
+			Model   string `json:"model"`
+			Choices []struct {
+				Delta struct {
+					Content string `json:"content"`
+				} `json:"delta"`
+				FinishReason string `json:"finish_reason"`
+			} `json:"choices"`
+			Usage *Usage `json:"usage"`
+		}
+		if err := json.Unmarshal(data, &ev); err != nil {
+			continue
+		}
+		if ev.Model != "" {
+			model = ev.Model
+		}
+		if ev.Created != 0 {
+			created = ev.Created
+		}
+		if ev.Usage != nil {
+			promptTokens, completionTokens = ev.Usage.PromptTokens, ev.Usage.CompletionTokens
+		}
+		if len(ev.Choices) == 0 {
+			continue
+		}
+		if fr := strings.TrimSpace(ev.Choices[0].FinishReason); fr != "" {
+			upstreamFinish = fr
+		}
+		delta := ev.Choices[0].Delta.Content
+		if delta == "" {
+			continue
+		}
+		content.WriteString(delta)
+		writeSSEChunk(w, id, created, model, delta, "")
+		if flusher != nil {
+			flusher.Flush()
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return nil, true, err
+	}
+
+	finish := finishReasonFromUpstream(upstreamFinish, completionTokens, maxTokens, false)
+	writeSSEChunk(w, id, created, model, "", finish)
+	fmt.Fprint(w, "data: [DONE]\n\n")
+	if flusher != nil {
+		flusher.Flush()
+	}
+
+	return &Response{
+		ID:      id,
+		Object:  "chat.completion",
+		Created: created,
+		Model:   model,
+		Choices: []Choice{{
+			Index:        0,
+			Message:      Message{Role: "assistant", Content: content.String()},
+			FinishReason: finish,
+		}},
+		Usage: Usage{
+			PromptTokens:     promptTokens,
+			CompletionTokens: completionTokens,
+			TotalTokens:      promptTokens + completionTokens,
+		},
+	}, true, nil
+}
+
+// post builds the one request shape the helper serves. A total client timeout
+// is applied to unary calls only: a streamed answer may legitimately run long,
+// and its caller's context plus the transport's header bound cover cancellation.
+func (p *AFMProvider) post(ctx context.Context, req Request, maxTokens int, stream bool, withTimeout bool) (*http.Response, error) {
+	body := map[string]interface{}{
+		"model":      req.Model,
+		"messages":   req.Messages,
+		"stream":     stream,
+		"max_tokens": maxTokens,
+	}
+	if stream {
+		body["stream_options"] = map[string]interface{}{"include_usage": true}
+	}
+	b, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, p.Endpoint+"/v1/chat/completions", bytes.NewReader(b))
+	if err != nil {
+		return nil, err
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{Transport: p.httpTransport()}
+	if withTimeout {
+		client.Timeout = ollamaTimeout()
+	}
+	return client.Do(httpReq)
+}
+
+// afmHelperError turns the helper's {"error": ...} envelope (or a bare status)
+// into the loud failure the spec requires. Nothing is re-homed to another
+// provider here: the operator removes the AFM model route to fall back.
+func afmHelperError(resp *http.Response) error {
+	var e struct {
+		Error string `json:"error"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&e)
+	msg := e.Error
+	if msg == "" {
+		msg = fmt.Sprintf("status %d", resp.StatusCode)
+	}
+	return fmt.Errorf("afm helper: %s", msg)
 }
 
 // imageTimeout is the gateway→sidecar client timeout for an image call. It is
