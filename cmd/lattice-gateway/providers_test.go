@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -706,5 +707,38 @@ func TestAFMProviderSerialisesCompletions(t *testing.T) {
 	}
 	if got := atomic.LoadInt32(&maxActive); got != 1 {
 		t.Fatalf("max concurrent helper calls = %d, want 1 (licence concurrency 1)", got)
+	}
+}
+
+func TestAFMProviderDialsUnixSocket(t *testing.T) {
+	// A 0600 Unix socket is the other sanctioned helper shape (LAT-AFM-0
+	// licence condition 2). Serve a minimal OpenAI-shaped reply on it and
+	// prove newAFMProvider's unix:// dialer reaches it without any TCP port.
+	sock := filepath.Join(t.TempDir(), "lattice-afm.sock")
+	ln, err := net.Listen("unix", sock)
+	if err != nil {
+		t.Fatalf("listen unix: %v", err)
+	}
+	if err := os.Chmod(sock, 0o600); err != nil {
+		ln.Close()
+		t.Fatalf("chmod socket: %v", err)
+	}
+	srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"id":"chatcmpl-unix","object":"chat.completion","created":1,"model":"afm-local","choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}`))
+	})}
+	go srv.Serve(ln)
+	defer srv.Close()
+
+	p, err := newAFMProvider("unix://" + sock)
+	if err != nil {
+		t.Fatalf("newAFMProvider(unix): %v", err)
+	}
+	res, err := p.Execute(context.Background(), Request{Model: "afm-local"})
+	if err != nil {
+		t.Fatalf("Execute over unix socket: %v", err)
+	}
+	if res.Choices[0].Message.Content != "ok" {
+		t.Errorf("content = %q, want ok", res.Choices[0].Message.Content)
 	}
 }
