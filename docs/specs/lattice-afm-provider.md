@@ -1,6 +1,6 @@
 # Spec: Apple Foundation Models (AFM) Provider — future lattice kind `"afm"`
 
-**Status:** Spec only (LAT-AFM-0) — docs; no code, no config, no deploy, no restart
+**Status:** Implemented behind config (LAT-AFM-1) — `kind: "afm"` exists in the Gateway and is **default OFF**; enabling it is still gated by the three-layer kill switch (§4) and the acceptance list (§7). The Mac helper itself is a later deploy stage.
 **Host:** Mac M6 (on-device AFM) behind Lattice Gateway; clients reach Lattice only via the RPi4 frontend
 **Gate:** three-layer kill switch **default OFF** (§4); acceptance-before-enable (§7) must pass before any enable flip
 **Provenance:** CoS receipt `DECISIONS/CoS-20261120T062843Z-t1006s4109-lat-url-docs-afm-0.md`, sourced from `~/work/seed-fm-research-20261119/AFM-LEGAL-AND-LATTICE.md` Part C (sha256 prefix `077b714f`). This file is the lattice-repo landing of that brief.
@@ -84,14 +84,19 @@ S.E.E.D. and every other AFM-consuming client **must** use the supported URL abo
 
 Empty `LATTICE_GATEWAY_PROVIDERS` keeps the legacy single-provider Ollama path (`cmd/lattice-gateway/providers.go:20-23`, `78-81`). Env wiring: `cmd/lattice-gateway/main.go:2180`.
 
-**Future (this spec; not implemented).** A new compiled-in kind `"afm"`:
+**Implemented (LAT-AFM-1; default OFF).** A new compiled-in kind `"afm"`:
 
-| piece | intent |
+| piece | state |
 |---|---|
-| `AFMProvider` in `cmd/lattice-gateway/providers.go` (or sibling) | HTTP(/socket) client to the **local-only** helper; chat-shaped like `MLXProvider` |
-| `case "afm":` in `loadProviders` | select that implementation from JSON `kind` |
-| model routes in the providers JSON | pin specific local model ids to `provider: "afm"` with optional `upstream` rename |
-| `/health` announcement | list AFM-routed model ids under the afm provider name; do **not** claim embeddings/tool_calling unless implemented |
+| `AFMProvider` in `cmd/lattice-gateway/providers.go` | **implemented** — HTTP client to the **local-only** helper; chat-shaped like `MLXProvider`, with unary + SSE streaming and a provider-level concurrency-1 gate |
+| `case "afm":` in `loadProviders` | **implemented** — selects that implementation from JSON `kind` |
+| endpoint validation | **implemented at startup** — only loopback (`127.0.0.1`, `[::1]`, `localhost`) or an absolute `unix://` socket path; anything routable fails loudly with a load error |
+| model routes in the providers JSON | operator config, still default absent — pin specific local model ids to `provider: "afm"` with optional `upstream` rename |
+| `/health` announcement | lists AFM-routed model ids under the afm provider name; announces **chat only** (no embeddings, no tool calling) |
+
+The helper process, LaunchAgent/plist, and socket path remain a later deploy
+stage; LAT-AFM-1 ships the Gateway client and tests only, and the provider stays
+dark until an operator adds `kind: "afm"` to the live providers file.
 
 **Endpoint shape.** The Gateway’s `providers[].endpoint` for AFM must point at the helper’s **loopback or Unix-socket** URL — never a remote host. Fail loudly if misconfigured (same fail-loudly posture as MLX: `docs/specs/lattice-mlx-provider.md` §2.2).
 
@@ -181,6 +186,12 @@ Until then, AFM remains dark. LAT-AFM-0 is satisfied by the docs existing and th
 
 ## Decision log
 
+- **2026-12-05 (LAT-AFM-1):** Gateway `kind: "afm"` implemented as `AFMProvider`
+  in `cmd/lattice-gateway/providers.go`: loopback/Unix-socket endpoint validation
+  at load (fail loudly otherwise), unary + streaming chat client, provider-level
+  concurrency-1 gate, chat-only `/health` capabilities, and unit tests against a
+  mocked helper. Default OFF (no `afm` entry means no provider). Mac helper,
+  LaunchAgent/plist, and enablement remain out of scope and gated by §4/§7.
 - **2026-11-20 (LAT-AFM-0):** Docs-only spec for future kind `"afm"`; licence conditions and supported Lattice URL recorded verbatim from CoS; three-layer kill switch default OFF; no code/config/deploy.
 - **Registry correction (same change):** `lattice-apple-acceleration.md` P2 no longer claims the Gateway providers registry is hardcoded to `"ollama"` — that claim was already false once `LATTICE_GATEWAY_PROVIDERS` landed (`cmd/lattice-gateway/providers.go`).
 

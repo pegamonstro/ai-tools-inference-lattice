@@ -8,7 +8,10 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestResolveModelDefaultsToOllamaPassthrough(t *testing.T) {
@@ -468,5 +471,240 @@ func TestMfluxProviderConditioningOmitsAbsentStrengthAndEdit(t *testing.T) {
 		if _, has := sawBody[key]; has {
 			t.Errorf("edit body carries %q — conditioning is generate-mode only: %v", key, sawBody)
 		}
+	}
+}
+
+func writeProviderConfig(t *testing.T, cfg string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "providers.json")
+	if err := os.WriteFile(path, []byte(cfg), 0644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestAFMProviderDisabledByDefault(t *testing.T) {
+	reg, provs, err := loadProviders("")
+	if err != nil {
+		t.Fatalf("loadProviders(\"\"): %v", err)
+	}
+	if _, ok := provs["afm"]; ok {
+		t.Fatal("afm provider registered with no config file: must be default OFF")
+	}
+	if _, ok := reg.providerKinds["afm"]; ok {
+		t.Fatal("afm kind present in registry with no config file: must be default OFF")
+	}
+}
+
+func TestAFMProviderAbsentWhenConfigOmitsIt(t *testing.T) {
+	cfg := `{"providers":[{"name":"ollama","kind":"ollama","endpoint":"http://localhost:11434"}]}`
+	reg, provs, err := loadProviders(writeProviderConfig(t, cfg))
+	if err != nil {
+		t.Fatalf("loadProviders: %v", err)
+	}
+	if _, ok := provs["afm"]; ok {
+		t.Fatal("afm registered although no kind:afm entry exists")
+	}
+	if _, ok := reg.providerKinds["afm"]; ok {
+		t.Fatal("afm kind present although no kind:afm entry exists")
+	}
+}
+
+func TestLoadProvidersRegistersLoopbackAFM(t *testing.T) {
+	cfg := `{
+		"providers": [
+			{"name": "afm", "kind": "afm", "endpoint": "http://127.0.0.1:11435"}
+		],
+		"models": [
+			{"name": "local-afm", "provider": "afm"}
+		]
+	}`
+	reg, provs, err := loadProviders(writeProviderConfig(t, cfg))
+	if err != nil {
+		t.Fatalf("loadProviders: %v", err)
+	}
+	if _, ok := provs["afm"].(*AFMProvider); !ok {
+		t.Fatalf("afm provider = %T, want *AFMProvider", provs["afm"])
+	}
+	caps := reg.announcedCapabilities()
+	for _, forbidden := range []string{"embeddings", "tool_calling"} {
+		if contains(caps, forbidden) {
+			t.Errorf("afm-only gateway must not announce %q: %v", forbidden, caps)
+		}
+	}
+	models := reg.announcedModels(nil)
+	if !contains(models, "local-afm") {
+		t.Errorf("announcedModels missing afm route: %v", models)
+	}
+}
+
+func TestLoadProvidersRejectsNetworkAFMEndpoint(t *testing.T) {
+	cfg := `{"providers":[{"name":"afm","kind":"afm","endpoint":"http://192.168.0.10:11435"}]}`
+	if _, _, err := loadProviders(writeProviderConfig(t, cfg)); err == nil {
+		t.Fatal("network-exposed afm endpoint must fail loudly at load")
+	}
+}
+
+func TestParseAFMEndpointAcceptsLocalOnlyShapes(t *testing.T) {
+	for _, endpoint := range []string{
+		"http://127.0.0.1:11435",
+		"http://[::1]:11435",
+		"http://localhost:11435",
+		"http://127.0.0.1",
+		"unix:///tmp/lattice-afm.sock",
+	} {
+		if _, err := newAFMProvider(endpoint); err != nil {
+			t.Errorf("newAFMProvider(%q): %v", endpoint, err)
+		}
+	}
+}
+
+func TestParseAFMEndpointRejectsEverythingRoutable(t *testing.T) {
+	for _, endpoint := range []string{
+		"",
+		"127.0.0.1:11435",
+		"ftp://127.0.0.1:11435",
+		"http://0.0.0.0:11435",
+		"http://192.168.0.10:11435",
+		"http://100.80.26.89:11435",
+		"http://example.com:11435",
+		"http://localhost@evil.example:11435",
+		"unix://relative.sock",
+	} {
+		if _, err := newAFMProvider(endpoint); err == nil {
+			t.Errorf("newAFMProvider(%q) accepted a non-local endpoint", endpoint)
+		}
+	}
+}
+
+func TestAFMProviderExecuteAgainstMockHelper(t *testing.T) {
+	var got map[string]interface{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/chat/completions" {
+			t.Errorf("helper path = %q, want /v1/chat/completions", r.URL.Path)
+		}
+		json.NewDecoder(r.Body).Decode(&got)
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"id":"chatcmpl-afm","object":"chat.completion","created":1,"model":"afm-local","choices":[{"index":0,"message":{"role":"assistant","content":"{\"ok\":true}"},"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":3,"total_tokens":8}}`))
+	}))
+	defer srv.Close()
+
+	p, err := newAFMProvider(srv.URL)
+	if err != nil {
+		t.Fatalf("newAFMProvider: %v", err)
+	}
+	req := Request{
+		Model:    "afm-local",
+		Messages: []interface{}{map[string]string{"role": "user", "content": "say ok"}},
+		Routing:  Routing{RequestID: "req-afm-1"},
+	}
+	res, err := p.Execute(context.Background(), req)
+	if err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+	if got["model"] != "afm-local" {
+		t.Errorf("helper model = %v, want afm-local", got["model"])
+	}
+	if got["stream"] != false {
+		t.Errorf("helper stream = %v, want false", got["stream"])
+	}
+	if res.Choices[0].Message.Content != `{"ok":true}` {
+		t.Errorf("content = %q", res.Choices[0].Message.Content)
+	}
+	if res.Usage.TotalTokens != 8 {
+		t.Errorf("total tokens = %d, want 8", res.Usage.TotalTokens)
+	}
+}
+
+func TestAFMProviderExecuteFailsLoudOnHelperError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		w.Write([]byte(`{"error":"helper busy"}`))
+	}))
+	defer srv.Close()
+
+	p, err := newAFMProvider(srv.URL)
+	if err != nil {
+		t.Fatalf("newAFMProvider: %v", err)
+	}
+	_, err = p.Execute(context.Background(), Request{Model: "afm-local"})
+	if err == nil || !strings.Contains(err.Error(), "helper busy") {
+		t.Fatalf("Execute error = %v, want a loud helper error", err)
+	}
+}
+
+func TestAFMProviderExecuteStream(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Write([]byte("data: {\"id\":\"s1\",\"created\":1,\"model\":\"afm-local\",\"choices\":[{\"delta\":{\"content\":\"{\\\"ok\\\":\"},\"finish_reason\":\"\"}]}\n\n"))
+		w.Write([]byte("data: {\"id\":\"s1\",\"created\":1,\"model\":\"afm-local\",\"choices\":[{\"delta\":{\"content\":\"true}\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":4,\"completion_tokens\":2,\"total_tokens\":6}}\n\n"))
+		w.Write([]byte("data: [DONE]\n\n"))
+	}))
+	defer srv.Close()
+
+	p, err := newAFMProvider(srv.URL)
+	if err != nil {
+		t.Fatalf("newAFMProvider: %v", err)
+	}
+	rec := httptest.NewRecorder()
+	res, committed, err := p.ExecuteStream(context.Background(), Request{Model: "afm-local", Routing: Routing{RequestID: "req-afm-2"}}, rec)
+	if err != nil {
+		t.Fatalf("ExecuteStream: %v", err)
+	}
+	if !committed {
+		t.Fatal("ExecuteStream did not commit an SSE response")
+	}
+	if !strings.Contains(rec.Body.String(), "data: [DONE]") {
+		t.Errorf("SSE body missing [DONE]: %q", rec.Body.String())
+	}
+	if res.Choices[0].Message.Content != `{"ok":true}` {
+		t.Errorf("aggregated content = %q", res.Choices[0].Message.Content)
+	}
+	if res.Usage.PromptTokens != 4 || res.Usage.CompletionTokens != 2 {
+		t.Errorf("usage = %+v", res.Usage)
+	}
+}
+
+func TestAFMProviderSerialisesCompletions(t *testing.T) {
+	var active, maxActive int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := atomic.AddInt32(&active, 1)
+		for {
+			m := atomic.LoadInt32(&maxActive)
+			if n <= m || atomic.CompareAndSwapInt32(&maxActive, m, n) {
+				break
+			}
+		}
+		time.Sleep(30 * time.Millisecond)
+		atomic.AddInt32(&active, -1)
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"id":"x","object":"chat.completion","created":1,"model":"afm-local","choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}`))
+	}))
+	defer srv.Close()
+
+	p, err := newAFMProvider(srv.URL)
+	if err != nil {
+		t.Fatalf("newAFMProvider: %v", err)
+	}
+
+	var wg sync.WaitGroup
+	errs := make(chan error, 2)
+	for i := 0; i < 2; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, err := p.Execute(context.Background(), Request{Model: "afm-local"})
+			errs <- err
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Errorf("Execute: %v", err)
+		}
+	}
+	if got := atomic.LoadInt32(&maxActive); got != 1 {
+		t.Fatalf("max concurrent helper calls = %d, want 1 (licence concurrency 1)", got)
 	}
 }
