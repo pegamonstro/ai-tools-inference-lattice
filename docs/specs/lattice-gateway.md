@@ -143,6 +143,59 @@ by callers, so no call site can omit it. The gateway has no `target` field and
 does not gain one: its provenance is this process, and locality is the one
 dimension the three streams share.
 
+### 3.6 Model-scoped readiness (`GET /ready`)
+
+`/health` stays **liveness-only** (§3.2): a busy gateway that 503'd liveness
+would be dropped by the Control plane from every capability. Readiness is a
+second signal, scoped to one concrete model:
+
+```http
+GET /ready?model=gemma4:12b
+```
+
+`200` only when the model is **served and ready**; otherwise `503` with a
+JSON body (never an empty-body error). The probe is **side-effect-free**: it
+reads the semaphore counters and the existing `/api/ps` snapshot, never
+acquires a slot, and never calls Ollama synchronously.
+
+```json
+{
+  "status": "not_ready",
+  "checked_at": "2026-12-05T12:00:00Z",
+  "scope": {"model": "qwen2.5-coder:3b"},
+  "served": false,
+  "resident": false,
+  "ready": false,
+  "reason": "model_not_hosted",
+  "reasons": ["model qwen2.5-coder:3b is not in the gateway's served set"],
+  "slots": {"limit": 2, "used": 1, "free": 1},
+  "queue": {"depth": 0, "oldest_wait_s": 0},
+  "residency": {"source": "ollama /api/ps", "age_s": 1.8, "stale": false},
+  "warm": false
+}
+```
+
+- **`served`** — the model is actually resolvable: an Ollama `/api/tags` entry.
+  An explicit non-Ollama route (mlx, mflux, sdxl, speech, afm) has no common
+  discovery menu, so its operator config is the menu. A config pin on the
+  default Ollama path is **not** enough — that is the `local-coder` bug.
+- **`resident` / `warm`** — the model appears in the 5 s `/api/ps` snapshot.
+  This is a **latency hint**, not a gate: a cold-but-served model is ready.
+  `residency.stale` is true when the snapshot is older than three poll ticks or
+  the last poll failed; the age is always reported.
+- **`ready`** — `served` **and** admission would accept now.
+- **`reason`** — exactly one of the three model-scoped refusals:
+  - `model_not_hosted` — not served (including Ollama `/api/tags` unreachable);
+  - `no_free_slot` — every dynamic inference slot is held;
+  - `queue_full` — the admission queue is at its configured capacity.
+
+`?capability=` is **not** a gateway route: aliases are policy and only Control
+holds the alias map (see [`lattice-control.md`](lattice-control.md) §3.4).
+Whether `ready` should also drive routing/queueing, and what makes
+`no_free_slot`/`queue_full` the right interactive threshold, are João's
+decisions (`Q-lat-ready-1-routing`, `Q-lat-ready-1-thresholds` in
+`agents/PLAN.md`); this endpoint reports state and changes no admission rule.
+
 ## 4. Implementation Plan
 
 - **Language**: Go.

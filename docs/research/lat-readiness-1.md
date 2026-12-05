@@ -1,6 +1,12 @@
 # LAT-READINESS-1 — the local-brain ~30 s tail, and a signal that means "served and ready"
 
 **Kind:** docs/research — read-only diagnosis plus a readiness-signal design. No code change.
+**Implementation:** `LAT-READY-1` implements the model-scoped `served`/`resident`/`ready`
+signal in `cmd/lattice-gateway/ready.go` and `cmd/lattice-control/ready.go`; see
+[`docs/specs/lattice-gateway.md`](../specs/lattice-gateway.md) §3.6 and
+[`docs/specs/lattice-control.md`](../specs/lattice-control.md) §3.4. Placement is
+fixed by that task (a gateway `/ready` behind a Control `/ready`); thresholds and
+whether readiness affects routing remain João's open questions.
 **Task:** `LAT-READINESS-1`.
 **Branch:** `duo/lat-readiness-1` (never `main`).
 **Cortex evidence:** [`pegamonstro/ai-seed-cortex` PR **#325**](https://github.com/pegamonstro/ai-seed-cortex/pull/325)
