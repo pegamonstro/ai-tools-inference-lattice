@@ -185,6 +185,31 @@ echo "lat-afm-1-exact-ok"
 `default-off-test-ok`, `loopback-test-ok`, `no-tracked-afm-enable-ok`,
 `bench-dry-run-ok`, `bench-not-in-make-check-ok`, and `lat-afm-1-exact-ok`.
 
+### 7.1 Fix round — 2026-12-05 (QUOTA-RETRY, same PR #16 / branch `duo/lat-afm-1`)
+
+The Flash-high review of head `7049e64` reported **BLOCKING: 1**:
+`TestAFMProviderDialsUnixSocket` built its socket path under `t.TempDir()`,
+which on a default macOS host resolves under `/var/folders/…/T/` — the full
+path (~109 bytes) exceeds the 104-byte `sun_path` cap, so `net.Listen("unix",
+…)` failed with `bind: invalid argument` and this exact check exited 1.
+
+Fix (test-only, no production change): `shortUnixSocketDir` picks the first temp
+root whose full socket path stays under 104 bytes (preferring `/tmp`) and
+`t.Skip`s only when no candidate is short enough, so a host-layout quirk cannot
+red the suite. The review's four MINORs stay recorded, not silently dropped, and
+are deferred to a follow-up task rather than widened into this fix round:
+dial-time `IsLoopback` for a literal `localhost` name, helper non-200 mapped to
+`503` per spec (PR returns `500`), the `T10` "DONE while §7 exits 1" wording, and
+the bench's key-presence-only schema check. None of them is a João decision.
+
+Focused verification for this fix (default macOS `TMPDIR`, no `GOTMPDIR`
+override):
+
+```bash
+go test ./cmd/lattice-gateway/ -run TestAFMProviderDialsUnixSocket -v   # PASS
+go test ./...                                                          # exit 0
+```
+
 **Hardware step — `gate:hardware`, NOT run by this PR.** Only after João signs
 the §7 acceptance list and a human has installed and signed the helper on M6.
 It is listed so the later stage has a command, never as something DSH runs:

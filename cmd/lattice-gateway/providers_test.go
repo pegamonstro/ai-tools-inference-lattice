@@ -710,14 +710,37 @@ func TestAFMProviderSerialisesCompletions(t *testing.T) {
 	}
 }
 
+// shortUnixSocketDir returns a temp dir short enough to bind a Unix-domain
+// socket in. Darwin caps sun_path at 104 bytes, and the default macOS TMPDIR
+// (/var/folders/…/T/) plus t.TempDir()'s per-test subdirectory is already past
+// that, so net.Listen fails with "bind: invalid argument". Prefer /tmp, fall
+// back to the ambient temp root, and skip on hosts where no candidate path is
+// short enough instead of failing for a host-layout reason.
+func shortUnixSocketDir(t *testing.T) string {
+	t.Helper()
+	for _, base := range []string{"/tmp", os.TempDir()} {
+		dir, err := os.MkdirTemp(base, "lat-afm-")
+		if err != nil {
+			continue
+		}
+		if len(filepath.Join(dir, "lattice-afm.sock")) < 104 {
+			t.Cleanup(func() { os.RemoveAll(dir) })
+			return dir
+		}
+		os.RemoveAll(dir)
+	}
+	t.Skip("no temp directory short enough for a unix-socket path (<104 bytes)")
+	return ""
+}
+
 func TestAFMProviderDialsUnixSocket(t *testing.T) {
 	// A 0600 Unix socket is the other sanctioned helper shape (LAT-AFM-0
 	// licence condition 2). Serve a minimal OpenAI-shaped reply on it and
 	// prove newAFMProvider's unix:// dialer reaches it without any TCP port.
-	sock := filepath.Join(t.TempDir(), "lattice-afm.sock")
+	sock := filepath.Join(shortUnixSocketDir(t), "lattice-afm.sock")
 	ln, err := net.Listen("unix", sock)
 	if err != nil {
-		t.Fatalf("listen unix: %v", err)
+		t.Fatalf("listen unix on %d-byte path: %v", len(sock), err)
 	}
 	if err := os.Chmod(sock, 0o600); err != nil {
 		ln.Close()

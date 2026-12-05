@@ -16,6 +16,11 @@ table row.
 and `gate:jd`; DSH stops at the gate.
 **Delivery:** exactly one PR from `duo/lat-afm-1` (never `cursor/**`); Cursor
 reviews, João merges.
+**Fix round 2026-12-05 (`lat-afm-1-quota-retry`):** the Flash-high review of
+head `7049e64` found **BLOCKING: 1** (macOS `sun_path` length in
+`TestAFMProviderDialsUnixSocket`). T19 lands the fix on the **same PR #16 /
+same branch `duo/lat-afm-1`** — no twin PR, no rebase, no force-push. The four
+MINORs are deferred to a follow-up task (recorded in `agents/PLAN.md` §7.1).
 
 Status legend: `DONE` | `READY` | `GATE-JD` | `gate:hardware` | `SKIPPED`.
 
@@ -31,8 +36,9 @@ Status legend: `DONE` | `READY` | `GATE-JD` | `gate:hardware` | `SKIPPED`.
 | T7 | owner:dsh | DONE | Update the README provider table with the `afm` row and the **default off** statement | `grep -n 'afm' README.md`; row says **off** |
 | T8 | owner:dsh | DONE | Update the AFM spec status/§2 table/decision log for implemented-behind-config (no enablement) | `grep -n 'LAT-AFM-1' docs/specs/lattice-afm-provider.md` |
 | T9 | owner:dsh | DONE | Update `agents/PLAN.md` and `agents/TASKS.md` for this goal and open the task PR | `git diff --name-only origin/main...HEAD` lists only the fence paths |
-| T10 | owner:dsh | DONE | Run the **Exact check §7** on the task PR head; mirror command + output in the PR body | §7 exits 0; `lat-afm-1-exact-ok` |
+| T10 | owner:dsh | DONE | Run the **Exact check §7** on the task PR head (default macOS `TMPDIR`, no `GOTMPDIR` override) and mirror command + output in the PR body | §7 exits 0; `lat-afm-1-exact-ok` |
 | T11 | owner:cursor | READY | Review the exact head: spec parity, default OFF, loopback-only enforcement, concurrency 1, no live AFM call, no forbidden state files | Review reports `BLOCKING: 0` |
+| T19 | owner:dsh | DONE | **Fix round (same PR #16):** the review's one BLOCKING item — `TestAFMProviderDialsUnixSocket` bound its socket under `t.TempDir()`, whose default macOS path is ~109 bytes and exceeds the 104-byte `sun_path`, so `bind: invalid argument`. Use `shortUnixSocketDir` (prefers `/tmp`, skips when no path <104 bytes); no production code changed; MINORs deferred to a follow-up | `go test ./cmd/lattice-gateway/ -run TestAFMProviderDialsUnixSocket -v` → PASS with default macOS `TMPDIR`; `go test ./...` → exit 0 |
 | T12 | gate:jd | GATE-JD | **Q-lat-afm-merge** — merge this PR after T11 | João/CoS merges; no agent merge |
 | T13 | gate:jd | GATE-JD | **Q-lat-afm-helper** — confirm helper implementation/signing (never networked `fm serve`) | João ruling recorded by João/CoS; no agent edit |
 | T14 | gate:jd | GATE-JD | **Q-lat-afm-provenance** — provenance tag string / telemetry field | João ruling recorded by João/CoS; no agent edit |
