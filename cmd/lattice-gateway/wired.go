@@ -33,10 +33,13 @@ import (
 const fallbackRenderFootprint = 8 * 1024 * 1024 * 1024
 
 // psSnapshot is the most recent successful ollama /api/ps read: the summed
-// size_vram of every resident model. On poll failure the snapshot is retained
-// — a stale figure only ever over-counts, never under-protects.
+// size_vram of every resident model and their names. On poll failure the
+// snapshot is retained — a stale figure only ever over-counts, never
+// under-protects, and /ready reports it as stale rather than pretending it is
+// fresh.
 type psSnapshot struct {
 	residentBytes uint64
+	names         []string
 	fetchedAt     time.Time
 }
 
@@ -52,6 +55,16 @@ func ollamaPSResidentBytes() uint64 {
 	psCacheMu.Lock()
 	defer psCacheMu.Unlock()
 	return psCache.residentBytes
+}
+
+// ollamaPSState returns the resident model names, the snapshot time, and whether
+// the last poll succeeded. /ready uses it to report per-model residency without
+// calling Ollama synchronously per probe.
+func ollamaPSState() (names []string, fetchedAt time.Time, healthy bool) {
+	psCacheMu.Lock()
+	defer psCacheMu.Unlock()
+	names = append(names, psCache.names...)
+	return names, psCache.fetchedAt, psPollHealthy
 }
 
 // pollOllamaPS reads /api/ps once and sums the resident models' VRAM into the
@@ -89,13 +102,17 @@ func pollOllamaPS() {
 		return
 	}
 	var total uint64
+	names := make([]string, 0, len(ps.Models))
 	for _, m := range ps.Models {
+		if m.Name != "" {
+			names = append(names, m.Name)
+		}
 		if m.SizeVRAM > 0 {
 			total += uint64(m.SizeVRAM)
 		}
 	}
 	psCacheMu.Lock()
-	psCache = psSnapshot{residentBytes: total, fetchedAt: time.Now()}
+	psCache = psSnapshot{residentBytes: total, names: names, fetchedAt: time.Now()}
 	if !psPollHealthy {
 		psPollHealthy = true
 		log.Printf("%s (resident %d bytes across %d models)", ollamaPSBackMsg, total, len(ps.Models))

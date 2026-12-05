@@ -166,6 +166,38 @@ context window costs in KV cache on that hardware
 ([`lattice-gateway.md`](lattice-gateway.md) §3.2). That ceiling is what
 `GET /capabilities` reports as `context_length`.
 
+### 3.4 `GET /ready` — model-scoped readiness
+
+Control owns the capability aliases, so it resolves an alias to the concrete
+local model first, then asks the healthy local gateway(s) that announce that
+model for their live readiness:
+
+```http
+GET /ready?capability=local-coder
+GET /ready?model=qwen2.5-coder:3b
+```
+
+The response is the gateway's `served`/`resident`/`ready` payload
+([`lattice-gateway.md`](lattice-gateway.md) §3.6) with `scope.capability` and
+`scope.model` naming what was asked for, plus the chosen `gateway` id. `200`
+only when a gateway reports the model served and ready; otherwise `503` with one
+machine-readable reason: `model_not_hosted`, `no_free_slot`, `queue_full`, or
+`provider_unreachable`.
+
+- An alias (`?capability=`) resolves through the capability map; a literal model
+  name passes through unchanged. Cloud-tagged names are refused with `400`
+  because readiness is a local-lattice signal.
+- Candidates are local gateways that are healthy **and** announce the concrete
+  model, ordered by routing priority. Control tries each in turn so a busy
+  preferred gateway cannot mask a ready fallback.
+- No candidate that announces the model → `503 model_not_hosted`, without
+  calling a gateway. A candidate that does not answer → skipped; if none answer,
+  `503 provider_unreachable`.
+
+Readiness **never feeds `gatewayHealthy` or `selectGateway`**. `/health` remains
+Control's 10 s liveness poll, and routing is unchanged until João rules on
+`Q-lat-ready-1-routing` (`agents/PLAN.md`).
+
 ## 4. Concurrency Management
 
 **Recorded drift: the 3-parallel cloud cap is not enforced.** The intent was to

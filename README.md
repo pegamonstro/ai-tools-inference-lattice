@@ -46,6 +46,19 @@ curl -X POST http://<frontend-host>:8080/v1/chat/completions \
 Full client instructions — routing envelope, streaming, worked examples, error
 shapes — are in the [User Guide](docs/guide/user-guide.md).
 
+Before sending a request with a tight budget, ask Control whether that model can
+be served now. Readiness is model-scoped and separate from liveness:
+
+```bash
+curl 'http://<control-host>:8082/ready?capability=local-brain'
+```
+
+`200` means **served and ready** (and reports `resident`/`warm`, slot and queue
+state as hints). `503` carries one reason — `model_not_hosted`, `no_free_slot`,
+`queue_full`, or `provider_unreachable` — while `/health` stays `200`. See
+[`docs/specs/lattice-control.md`](docs/specs/lattice-control.md) §3.4 and
+[`docs/specs/lattice-gateway.md`](docs/specs/lattice-gateway.md) §3.6.
+
 ## Documents
 
 | document | for |

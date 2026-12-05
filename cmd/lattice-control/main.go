@@ -1012,6 +1012,7 @@ func main() {
 	go dispatcher()
 	http.HandleFunc("/status", handleStatus)
 	http.HandleFunc("/capabilities", handleCapabilities)
+	http.HandleFunc("/ready", handleReady)
 	http.HandleFunc("/route", handleRoute)
 	addr := latticeconfig.Env("LATTICE_CONTROL_ADDR", ":8082")
 	fmt.Printf("Lattice Control listening on %s...\n", addr)
