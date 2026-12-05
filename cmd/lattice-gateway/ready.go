@@ -216,10 +216,11 @@ func handleReady(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	tagNames, _, err := ollamaTags()
-	if err != nil {
+	tagNames, _, tagErr := ollamaTagState()
+	if tagErr != nil {
 		// Ollama is not answering, so no model is served. This is readiness'
-		// failure, not /health's: liveness is a separate endpoint.
+		// failure, not /health's: liveness is a separate endpoint. The inventory
+		// is a snapshot from the 5 s poll — a probe never calls Ollama itself.
 		writeReadiness(w, readiness{
 			Status:    "not_ready",
 			CheckedAt: time.Now().UTC().Format(time.RFC3339),

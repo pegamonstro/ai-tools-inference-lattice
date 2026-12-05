@@ -40,6 +40,9 @@ func readyTestSetup(t *testing.T, tags, ps string, limit, maxQueue int) {
 		psCache = psSnapshot{}
 		psPollHealthy = false
 		psCacheMu.Unlock()
+		tagCacheMu.Lock()
+		tagCache, tagCacheAt, tagCacheErr = nil, time.Time{}, nil
+		tagCacheMu.Unlock()
 	})
 
 	ollamaURL = srv.URL
@@ -58,6 +61,10 @@ func readyTestSetup(t *testing.T, tags, ps string, limit, maxQueue int) {
 	psCache = psSnapshot{}
 	psPollHealthy = false
 	psCacheMu.Unlock()
+	tagCacheMu.Lock()
+	tagCache, tagCacheAt, tagCacheErr = nil, time.Time{}, nil
+	tagCacheMu.Unlock()
+	pollOllamaTags()
 	pollOllamaPS()
 }
 

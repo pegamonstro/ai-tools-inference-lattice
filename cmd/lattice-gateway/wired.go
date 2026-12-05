@@ -67,6 +67,37 @@ func ollamaPSState() (names []string, fetchedAt time.Time, healthy bool) {
 	return names, psCache.fetchedAt, psPollHealthy
 }
 
+// The served inventory is polled on the same 5 s loop as residency, so /ready
+// can answer "is this model resolvable" by reading a snapshot. A readiness probe
+// must not call Ollama synchronously: that would turn a probe into load.
+var (
+	tagCacheMu  sync.Mutex
+	tagCache    []string
+	tagCacheAt  time.Time
+	tagCacheErr error
+)
+
+// pollOllamaTags refreshes the served-model inventory. A failed poll keeps the
+// last names but records the error, so /ready refuses rather than claiming a
+// model is served while Ollama is unreachable.
+func pollOllamaTags() {
+	names, _, err := ollamaTags()
+	tagCacheMu.Lock()
+	defer tagCacheMu.Unlock()
+	tagCacheAt = time.Now()
+	tagCacheErr = err
+	if err == nil {
+		tagCache = append([]string(nil), names...)
+	}
+}
+
+func ollamaTagState() (names []string, fetchedAt time.Time, err error) {
+	tagCacheMu.Lock()
+	defer tagCacheMu.Unlock()
+	names = append(names, tagCache...)
+	return names, tagCacheAt, tagCacheErr
+}
+
 // pollOllamaPS reads /api/ps once and sums the resident models' VRAM into the
 // ps snapshot. Failures keep the last value and log only on state transitions,
 // so a long ollama outage cannot spam the log every 5 seconds.
@@ -127,10 +158,12 @@ func pollOllamaPS() {
 // interval. Both polls are cheap GETs against colocated services.
 func goOllamaPSPoller() {
 	go func() {
+		pollOllamaTags()
 		pollOllamaPS()
 		pollSdConditioning()
 		ticker := time.NewTicker(5 * time.Second)
 		for range ticker.C {
+			pollOllamaTags()
 			pollOllamaPS()
 			pollSdConditioning()
 		}
