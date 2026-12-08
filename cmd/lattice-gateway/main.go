@@ -618,6 +618,32 @@ func (s *prioritySemaphore) waiting() int {
 	return len(s.waiters)
 }
 
+// maxQueueValue is the waiter ceiling admission enforces, read by /ready so a
+// queue_full refusal can be explained with the same number.
+func (s *prioritySemaphore) maxQueueValue() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.maxQ
+}
+
+// oldestWaitSeconds is the age of the longest-waiting request, in seconds. It
+// is reported by /ready as the queue's time cost, not used as a gate.
+func (s *prioritySemaphore) oldestWaitSeconds() float64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.waiters) == 0 {
+		return 0
+	}
+	now := time.Now()
+	var oldest time.Duration
+	for _, w := range s.waiters {
+		if d := now.Sub(w.enqueued); d > oldest {
+			oldest = d
+		}
+	}
+	return oldest.Seconds()
+}
+
 // usedValue is the count of holders, the live-state complement to limitValue()
 // for metrics.
 func (s *prioritySemaphore) usedValue() int {
@@ -2152,6 +2178,7 @@ func newRouter() *http.ServeMux {
 	mux.HandleFunc("/v1/audio/transcriptions", handleAudioTranscriptions)
 	mux.HandleFunc("/v1/audio/speech", handleAudioSpeech)
 	mux.HandleFunc("/health", handleHealth)
+	mux.HandleFunc("/ready", handleReady)
 	mux.HandleFunc("/telemetry", handleTelemetry)
 	mux.HandleFunc("/metrics", handleMetrics)
 	return mux
