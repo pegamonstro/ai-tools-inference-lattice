@@ -93,6 +93,19 @@ func hasCapability(caps []string, want string) bool {
 	return false
 }
 
+// envBool reads an on/off environment flag. Unset, empty, or unrecognised
+// values keep the caller's default, so a typo cannot silently disable a
+// safety default.
+func envBool(key string, fallback bool) bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv(key))) {
+	case "1", "true", "yes", "on":
+		return true
+	case "0", "false", "no", "off":
+		return false
+	}
+	return fallback
+}
+
 // hostsModel reports whether a local gateway serves a concrete model. An empty
 // Models list means "announces nothing" — it hosts nothing, so a LOCAL_ONLY
 // request fails closed until the gateway has announced. (Cloud is a wildcard:
@@ -246,8 +259,16 @@ var (
 		// general → MoE (fast, few active params per token); coding → dense
 		// (full attention, 32 K context). Measured 2026-09-28, docs/measurements.md.
 		"local-brain": {local: "gemma4:12b", cloud: "gemma4:31b-cloud"},
-		"local-coder": {local: "qwen2.5-coder:3b", cloud: "deepseek-v4-pro:cloud"},
+		"local-coder": {local: "qwen2.5-coder:7b", cloud: "deepseek-v4-pro:cloud"},
 	}
+
+	// localOnlyAliases makes a capability alias resolve only to its local
+	// target. An alias is a request for policy to choose a model, and a client
+	// that cannot say where its work may run must not be sent to a :cloud model
+	// just because it named "local-coder". On by default; set
+	// LATTICE_LOCAL_ONLY_ALIASES=false to restore routing aliases by privacy and
+	// latency class.
+	localOnlyAliases = envBool("LATTICE_LOCAL_ONLY_ALIASES", true)
 
 	gatewayHealthy = make(map[string]bool)
 	healthMutex    sync.RWMutex
@@ -727,6 +748,32 @@ func handleStatus(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(res)
 }
 
+// isCapabilityAlias reports whether model names an alias rather than a
+// concrete model the client chose.
+func isCapabilityAlias(model string) bool {
+	_, ok := capabilities[model]
+	return ok
+}
+
+// cloudTargetForAlias returns the cloud model an alias would otherwise carry.
+// It is the name a refusal must show so the operator can see exactly what was
+// not allowed to run.
+func cloudTargetForAlias(model string) string {
+	c, ok := capabilities[model]
+	if !ok {
+		return ""
+	}
+	return c.cloud
+}
+
+// localOnlyForRequest is the alias guarantee: a capability alias is local-only
+// when the operator has left LATTICE_LOCAL_ONLY_ALIASES on (the default) or the
+// client asked for LOCAL_ONLY. A literal model keeps the normal privacy and
+// latency rules.
+func localOnlyForRequest(privacy, model string) bool {
+	return isCapabilityAlias(model) && (localOnlyAliases || privacy == "LOCAL_ONLY")
+}
+
 // resolveModel maps the client's model field to the name actually sent to the
 // target.
 //
@@ -737,6 +784,9 @@ func handleStatus(w http.ResponseWriter, r *http.Request) {
 // arrived at the target as an empty string and failed with nothing in telemetry
 // naming what had been asked for. The rule is that model_name is never blank
 // when the client named something.
+//
+// A "local-only" target is the alias guarantee: it resolves to the local id and
+// has no path to a :cloud or -cloud name.
 func resolveModel(model, target string) string {
 	c, ok := capabilities[model]
 	if !ok {
@@ -793,6 +843,20 @@ func requiredCapability(privacy, latencyClass, model string) (string, error) {
 		return "cloud", nil
 	}
 	return "local", nil
+}
+
+// routeCapability applies the alias local-only guarantee on top of
+// requiredCapability. An alias in local-only mode resolves to "local" whatever
+// the latency class says, so no request naming one can reach its cloud target.
+func routeCapability(privacy, latencyClass, model string) (string, error) {
+	requiredCap, err := requiredCapability(privacy, latencyClass, model)
+	if err != nil {
+		return "", err
+	}
+	if localOnlyForRequest(privacy, model) {
+		return "local", nil
+	}
+	return requiredCap, nil
 }
 
 // handleCapabilities exposes the client-facing namespace — the capability
@@ -933,7 +997,7 @@ func handleRoute(w http.ResponseWriter, r *http.Request) {
 		req.Routing.RequestID, req.Model, req.Routing.Privacy, req.Routing.LatencyClass)
 
 	// 1. Determine Target Capability
-	requiredCap, err := requiredCapability(req.Routing.Privacy, req.Routing.LatencyClass, req.Model)
+	requiredCap, err := routeCapability(req.Routing.Privacy, req.Routing.LatencyClass, req.Model)
 	if err != nil {
 		tele.Error = err.Error()
 		http.Error(w, err.Error(), http.StatusConflict)
@@ -956,9 +1020,22 @@ func handleRoute(w http.ResponseWriter, r *http.Request) {
 
 	var targetID, endpoint, modelName string
 
-	concrete := resolveModel(req.Model, requiredCap)
+	modelTarget := requiredCap
+	if localOnlyForRequest(req.Routing.Privacy, req.Model) {
+		modelTarget = "local-only"
+	}
+	concrete := resolveModel(req.Model, modelTarget)
 	gw, err := selectGateway(requiredCap, concrete, registry, healthy)
 	if err != nil {
+		// A local-only alias must fail loudly, naming both what was asked for
+		// and the cloud model that was refused. Falling back to that cloud
+		// target is exactly what this guarantee exists to prevent — including
+		// when the local gateway is down, has no free slot, or has not
+		// announced the model yet.
+		if localOnlyForRequest(req.Routing.Privacy, req.Model) {
+			err = fmt.Errorf("local-only alias %q: %w; refused cloud target %q",
+				req.Model, err, cloudTargetForAlias(req.Model))
+		}
 		tele.Error = err.Error()
 		http.Error(w, err.Error(), http.StatusServiceUnavailable)
 		return

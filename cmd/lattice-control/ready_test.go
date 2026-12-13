@@ -144,7 +144,7 @@ func TestHandleReadyResolvesCapabilityAlias(t *testing.T) {
 			ID:           "mac-gateway",
 			Endpoint:     srv.URL,
 			Capabilities: []string{"local"},
-			Models:       []string{"qwen2.5-coder:3b"},
+			Models:       []string{"qwen2.5-coder:7b"},
 			Slots:        1,
 		},
 	}, map[string]bool{"mac-gateway": true})
@@ -154,11 +154,11 @@ func TestHandleReadyResolvesCapabilityAlias(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (%s)", rec.Code, rec.Body.String())
 	}
-	if asked != "qwen2.5-coder:3b" {
+	if asked != "qwen2.5-coder:7b" {
 		t.Errorf("gateway was asked for %q, want the resolved concrete model", asked)
 	}
-	if got.Scope.Capability != "local-coder" || got.Scope.Model != "qwen2.5-coder:3b" {
-		t.Errorf("scope = %+v, want capability=local-coder model=qwen2.5-coder:3b", got.Scope)
+	if got.Scope.Capability != "local-coder" || got.Scope.Model != "qwen2.5-coder:7b" {
+		t.Errorf("scope = %+v, want capability=local-coder model=qwen2.5-coder:7b", got.Scope)
 	}
 }
 
@@ -176,7 +176,7 @@ func TestHandleReadyModelNotHostedWhenNoGatewayAnnouncesIt(t *testing.T) {
 		},
 	}, map[string]bool{"mac-gateway": true})
 
-	rec, got := callControlReady(t, "/ready?model=qwen2.5-coder:3b")
+	rec, got := callControlReady(t, "/ready?model=qwen2.5-coder:7b")
 
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status = %d, want 503 (%s)", rec.Code, rec.Body.String())
