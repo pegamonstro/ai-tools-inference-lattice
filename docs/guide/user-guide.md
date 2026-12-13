@@ -109,9 +109,11 @@ Read top to bottom: the first row that matches is the decision.
 |---|---|---|---|
 | cloud-tagged | `LOCAL_ONLY` | any | **409** — refused. Not promoted to cloud (privacy), not sent to a Mac that does not have it (an anonymous failure) |
 | cloud-tagged | anything else | any | cloud |
-| any | `LOCAL_ONLY` | any | local gateway, or **503** if unhealthy — never cloud |
-| any | anything else | `interactive` | cloud |
-| any | anything else | `batch` or absent | local gateway |
+| capability alias | `LOCAL_ONLY` | any | local gateway, or **503** — never its cloud id |
+| capability alias | anything else | any | local gateway, or **503** — aliases are local-only by default |
+| any literal | `LOCAL_ONLY` | any | local gateway, or **503** if unhealthy — never cloud |
+| any literal | anything else | `interactive` | cloud |
+| any literal | anything else | `batch` or absent | local gateway |
 
 **How a model is known to be cloud-hosted:** Ollama marks it in the tag — the
 part after the last `:` is `cloud`, or `<size>-cloud` (e.g. `minimax-m3:cloud`,

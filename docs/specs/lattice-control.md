@@ -29,8 +29,10 @@ latency_class, model)` — evaluated in this priority order:
    - anything else, including absent → local.
 
 That yields a required capability — `"local"` or `"cloud"` — which `selectGateway`
-resolves to a concrete target against the **unified gateway registry** (§3). The
-rule is *filter then score*:
+resolves to a concrete target against the **unified gateway registry** (§3).
+Capability aliases are local-only by default before this step, so an alias never
+reaches its cloud id (§3); `LOCAL_ONLY` remains a hard gate either way. The rule
+is *filter then score*:
 
 - **Filter on capability.** A gateway must advertise the required capability.
 - **Local adequacy** (for `"local"` / `"tiny"`): the gateway must be healthy,
