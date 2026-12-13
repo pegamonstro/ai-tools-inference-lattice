@@ -40,16 +40,19 @@ alias is resolved by the control plane to a real model per target:
 
 | alias | local model | cloud model |
 |---|---|---|
-| `local-brain` | `granite3-moe:3b` | `gemma4:31b-cloud` |
-| `local-coder` | `qwen2.5-coder:3b` | `deepseek-v4-pro:cloud` |
+| `local-brain` | `gemma4:12b` | `gemma4:31b-cloud` |
+| `local-coder` | `qwen2.5-coder:7b` | `deepseek-v4-pro:cloud` |
 
-Ask for `local-brain` and you get the 3B MoE model on the Mac (fast — few active
-params per token); `local-coder` gets the 3B dense coder. If the request is
-interactive and cloud is permitted, the cloud model is used instead. The choice
-is made for you.
+Ask for `local-brain` and you get the small general model on the Mac;
+`local-coder` gets the 7B dense coder. Capability aliases are local-only by
+default, so naming one never sends the request to its cloud model — not even
+when the local gateway is unavailable, which fails with `503` instead. An
+operator can restore latency-based alias routing with
+`LATTICE_LOCAL_ONLY_ALIASES=false`; `LOCAL_ONLY` is always honoured. See
+[local-only-aliases.md](../local-only-aliases.md).
 
 **A literal model name.** Any string that is not one of the aliases above is
-passed through **verbatim** as the model to run. `model: "qwen2.5-coder:3b"` runs
+passed through **verbatim** as the model to run. `model: "qwen2.5-coder:7b"` runs
 that exact model on the local gateway. Use this when your client is configured
 with a real Ollama model id rather than a Lattice alias.
 

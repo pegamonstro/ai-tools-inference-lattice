@@ -102,11 +102,14 @@ translation table between them. See
 
 A map of model *aliases* (capabilities) to their local and cloud model names:
 
-- `local-brain` $\rightarrow$ `{local: granite3-moe:3b, cloud: gemma4:31b-cloud}`
-- `local-coder` $\rightarrow$ `{local: qwen2.5-coder:3b, cloud: deepseek-v4-pro:cloud}`
+- `local-brain` $\rightarrow$ `{local: gemma4:12b, cloud: gemma4:31b-cloud}`
+- `local-coder` $\rightarrow$ `{local: qwen2.5-coder:7b, cloud: deepseek-v4-pro:cloud}`
 
 The alias selects a capability (brain vs coder); the routing decision then picks
-the local or cloud model name for that capability.
+the local or cloud model name for that capability. Capability aliases are
+local-only by default (`LATTICE_LOCAL_ONLY_ALIASES`, see
+[local-only-aliases.md](../local-only-aliases.md)), so an alias never falls back
+to its cloud id; `routing.privacy: "LOCAL_ONLY"` remains a hard gate either way.
 
 ### 3.1 Model resolution: alias or literal
 
@@ -115,7 +118,7 @@ the target, in one of two modes:
 
 | input | mode | behaviour |
 |---|---|---|
-| a **capability alias** (a key in the map above) | policy chooses | resolved per target — the alias's `local` name when the target is the gateway, its `cloud` name when the target is cloud |
+| a **capability alias** (a key in the map above) | policy chooses | resolved per target — the alias's `local` name for a local target and for the `local-only` target, its `cloud` name when the target is cloud and local-only alias routing is explicitly disabled |
 | **anything else** | literal passthrough | returned **verbatim** as `model_name` |
 
 **The guard: `model_name` is never empty.** If the client named something, that
