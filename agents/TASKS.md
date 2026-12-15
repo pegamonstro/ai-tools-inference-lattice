@@ -24,7 +24,7 @@ Status legend: `DONE` | `READY` | `GATE-JD` | `SKIPPED`.
 | T2 | owner:cursor | DONE | Write DRAFT.md: Key points (4 labelled parts), Decisions, Open questions, Source files; path:line cites; <400 words | `grep -E '^### (RPi4|Environment variables|Control plane|Frontend)' docs/research/la-doc-lattice-engineering-manual-1b/DRAFT.md` |
 | T3 | owner:cursor | DONE | Update `agents/PLAN.md` and this task view; every row has owner + verify | `git diff --name-only origin/main...HEAD` |
 | T4 | owner:cursor | DONE | Run `make check` on the PR head; paste command + output in the PR body | `make check` exits 0 |
-| T5 | owner:dsh | READY | Run the exact check in `agents/PLAN.md` §6 on the PR head; mirror command + output in the PR body / RUN.md (uncommitted) | §6 exits 0; `la-doc-eng-1b-exact-ok` |
+| T5 | owner:dsh | DONE | Run the exact check in `agents/PLAN.md` §6 on the PR head; mirror command + output in the PR body / RUN.md (uncommitted) | §6 exits 0; `la-doc-eng-1b-exact-ok` |
 | T6 | owner:cursor | READY | Review the exact head if a separate review pass runs: sections, cites, word budget, scope fence, no forbidden state files | Review reports `BLOCKING: 0` |
 | T7 | gate:jd | GATE-JD | **Q-la-doc-eng-1b-merge** — merge after DSH verify | João/CoS merges; no agent merge |
 | T8 | gate:jd | GATE-JD | **Q-la-doc-eng-1b-fold** — fold draft into live `docs/manual/operations-manual.md` or keep research-only | João ruling; no agent fold without gate |
