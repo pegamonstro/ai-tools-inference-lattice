@@ -1,3 +1,4 @@
+```bash
 # RPi4 (Debian 13, arm64)
 GOOS=linux GOARCH=arm64 go build -o bin/lattice-control  ./cmd/lattice-control
 GOOS=linux GOARCH=arm64 go build -o bin/lattice-frontend ./cmd/lattice-frontend

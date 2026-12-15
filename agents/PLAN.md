@@ -104,15 +104,19 @@ DRAFT=docs/research/la-doc-lattice-engineering-manual-1b/DRAFT.md
 INPUT=docs/research/la-doc-lattice-engineering-manual-1b/manual-part-b.md
 test -f "$DRAFT" && test -f "$INPUT" && echo "artifacts-present-ok"
 
-# snapshot shape matches campaign claim (43 lines / 2198 bytes) when reconstructed
+# JD body is 43 lines / 2198 bytes; file may prepend ```bash for docs-lint balance
 python3 - <<'PY'
 from pathlib import Path
 p = Path("docs/research/la-doc-lattice-engineering-manual-1b/manual-part-b.md")
-data = p.read_bytes()
-lines = data.splitlines(True)
-assert len(lines) == 43, len(lines)
-assert len(data) == 2198, len(data)
-print("snapshot-shape-ok lines=43 bytes=2198")
+lines = p.read_text().splitlines(True)
+assert lines, "empty"
+body_lines = lines[1:] if lines[0].rstrip("\n") == "```bash" else lines
+body = "".join(body_lines).encode()
+assert len(body_lines) == 43, len(body_lines)
+assert len(body) == 2198, len(body)
+live = Path("docs/manual/operations-manual.md").read_text().splitlines(True)[41:84]
+assert body == "".join(live).encode(), "body != ops manual :42-84"
+print("snapshot-shape-ok lines=43 bytes=2198 matches-ops-42-84")
 PY
 
 echo "--- required sections ---"
