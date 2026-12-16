@@ -3,99 +3,108 @@
 > **Owner: Cursor cloud agent (architect/planner).** DSH never edits this file
 > on `main`; changes arrive by PR. Last updated: 2026-12-16.
 
-**Task id:** `lat-local-coder-alias-1`
-**Goal:** LAT-LOCAL-CODER-ALIAS-1 — make the `local-coder` capability alias
-resolve to an installed local model and never fall back to a cloud model
-(JD t2059s10213, 12 Dec 2026 22:14 Lisbon).
-**Verdict:** **NO-OP.** Equivalent work already merged as PR #18 onto
-`origin/main`. This PR is the Step 0 duplicate-check receipt only — no control
-code, no alias retarget, no new tests.
-**Base:** `origin/main` @ `9025a6534b56e30c73b80bc731e1f55b39ba2ee5`
-(merge of #21; ancestor of #18 merge `ade1ba630dda54c25af8a2108f4553c391d6247e`).
-**Delivery:** exactly one PR from `cursor/**` (this plan). DSH verifies the
-NO-OP receipt; João/CoS merges. Never merge/deploy/flash/LAN/`main` push by an
-agent.
+**Task id:** `cos-review-lattice-11-1`
+**Goal:** REVIEW ONLY of open PR #11 (LA-CFG-1 opencode M1 config + apply
+script + PATH note). Earlier `CURSOR_REVIEW: APPROVE` was bound to old head
+`9947344e`; JD (t2098s10467, cards answered 15 Dec 2026) asked for a fresh
+Cursor review of the **current** head.
+**Verdict:** **APPROVE** on head
+`3b48af6b54121c1fce6080765b7e7f0c28468b43` — **BLOCKING: 0**. Head did not
+move past the requested sha. Review posted on PR #11 (COMMENT event; actor is
+PR author so GitHub rejects `event=APPROVE`; marker is still
+`CURSOR_REVIEW: APPROVE` + full sha).
+**Base:** `origin/main` @ `f0d19d588a3ceae4ade95ce2184b2851c89a6a3f`
+**Delivery:** exactly one PR from `cursor/**` (this plan/receipt). No commits
+on the duo branch; no new implementation PR; no merge. DSH verifies the
+head-bound review + portable checks; João/CoS merges #11.
 
 ## 1. Objective
 
-Record that LAT-LOCAL-CODER-ALIAS-1 is already satisfied on `main` by merged
-PR #18 (`fix(control): keep local-coder alias local-only`), so this task must
-**not** re-implement the alias map, `LATTICE_LOCAL_ONLY_ALIASES`,
-`docs/local-only-aliases.md`, or `alias_test.go`.
+Re-review PR #11 at its current head only, post one head-bound
+`CURSOR_REVIEW: APPROVE` or `CURSOR_REVIEW: REQUEST_CHANGES` (with BLOCKING
+count) naming the full head sha, and record the outcome in this plan/task pair.
 
-Done means: Step 0 evidence in this plan + `agents/TASKS.md`; `make check`
-green on the receipt PR; DSH §6 exact check exits 0; no edit to
-`cmd/lattice-control/**` or `docs/local-only-aliases.md` in this PR.
+Done means: review visible on PR #11 bound to the reviewed sha; this receipt PR
+limited to `agents/PLAN.md` + `agents/TASKS.md`; `make check` green; DSH §6
+exact check exits 0; no edit to `deploy/opencode/**` or apply-script paths in
+this receipt.
 
 ## 2. Scope
 
-- **In:** `agents/PLAN.md`, `agents/TASKS.md` (NO-OP receipt + DSH verify
-  script).
-- **Out:** no Go/code change; no edit to `docs/local-only-aliases.md` (already
-  on main); no touch of open PR #11 paths (`deploy/opencode/**`,
-  `scripts/apply-opencode-config.sh`, `scripts/tests/test_apply_opencode_config.sh`);
-  no touch of open PR #22 / closed #16 AFM paths (`README.md`,
-  `cmd/lattice-gateway/providers.go`, `providers_test.go`,
-  `docs/specs/lattice-afm-provider.md`, `scripts/afm_bench.py`) beyond this
-  architect-owned plan/task pair (PLAN/TASKS are intentionally rewritten per
-  duo ownership); no merge, deploy, flash, hardware/LAN, or `main` push; do not
-  create/edit `agents/STATE.json`, `agents/DIGEST.md`, `agents/DECISIONS.md`,
+- **In:** `agents/PLAN.md`, `agents/TASKS.md` (review receipt + DSH verify);
+  head-bound review comment on existing PR #11 (not a new PR).
+- **Out:** no code change on #11; no push to the duo branch; no second
+  implementation PR; no touch of open PR #22 AFM paths; no merge, deploy,
+  flash, hardware/LAN, or `main` push; do not create/edit
+  `agents/STATE.json`, `agents/DIGEST.md`, `agents/DECISIONS.md`,
   `.cursor/rules/duo.mdc`, or commit `RUN.md`.
 - **Absent on this checkout (do not create):** `.cursor/rules/duo.mdc`,
   `agents/STATE.json`, `agents/DECISIONS.md`, `agents/DIGEST.md`.
 
-## 3. Step 0 — duplicate check (recorded)
+## 3. Step 0 — open/merged landscape (recorded)
 
 | Source | Finding |
 |---|---|
-| Open PRs | **#11** LA-CFG-1 opencode (deploy/scripts only) — do not touch. **#22** lattice-reland-1 / LAT-AFM-1 (AFM provider; successor of closed **#16**) — do not touch AFM files. No open PR re-implements LAT-LOCAL-CODER-ALIAS-1. |
-| Merged PRs | **#18** `duo/lat-local-coder-alias-2` — **equivalent**. Title names LAT-LOCAL-CODER-ALIAS-1. Merged 2026-12-13; merge commit `ade1ba6` is an ancestor of current `origin/main`. |
-| Adjacent merged | #15 LAT-READINESS-1 (docs), #17 LAT-READY-1 (readiness) — not alias retarget / local-only guarantee. |
-| Issues | none matching local-coder / local-brain / capability alias. |
-| STATE tasks | no `agents/STATE.json` on checkout; nothing to list. |
-| `origin/main` sha | `9025a6534b56e30c73b80bc731e1f55b39ba2ee5` |
+| Open PRs | **#11** LA-CFG-1 opencode — **this review target**. **#22** lattice-reland-1 / LAT-AFM-1 — do not touch. |
+| Target head | `3b48af6b54121c1fce6080765b7e7f0c28468b43` (unchanged vs task card). |
+| Prior review | `CURSOR_REVIEW: APPROVE` on `9947344e` only — **invalid for current head**. |
+| Diff vs `main` | Exactly 4 files, +705/−0: `deploy/opencode/README.md`, `deploy/opencode/opencode.json.template`, `scripts/apply-opencode-config.sh`, `scripts/tests/test_apply_opencode_config.sh`. |
+| Merge commit | `3b48af6` forward-merged `main`; LA-CFG-1 blobs byte-identical to `9947344e`. PLAN/TASKS conflicts kept main's LA-DOC-1 content (no longer in #11 patch). |
+| Issues | none opened for this review task; driven by CoS/JD card. |
+| STATE tasks | no `agents/STATE.json` on checkout. |
+| `origin/main` sha | `f0d19d588a3ceae4ade95ce2184b2851c89a6a3f` |
 
-**Acceptance already on main (spot-check against #18 / HEAD):**
+## 4. Review findings (head `3b48af6b`)
 
-| Criterion | On `main`? |
+| Check | Result |
 |---|---|
-| `local-coder` local id = `qwen2.5-coder:7b` | yes (`cmd/lattice-control/main.go`) |
-| Not hard-coded to `qwen3-coder:30b` | yes (docs follow-up only) |
-| `LATTICE_LOCAL_ONLY_ALIASES` default on; alias never falls to `:cloud`/`-cloud`; loud 5xx with alias + refused cloud in body/telemetry | yes |
-| Table-driven `alias_test.go` (not `main_test.go`) | yes |
-| `docs/local-only-aliases.md` | yes |
-| #11 / #16 files untouched by #18 | yes |
+| Head moved since requested sha? | **No** — still `3b48af6b54121c1fce6080765b7e7f0c28468b43` |
+| Scope fence (4 files only) | pass |
+| Forbidden state files in PR | pass (absent) |
+| Template: frontend URL only, allowlist, default `gemma4:26b`, no `:cloud` | pass |
+| Apply script: dry-run default, bak/rollback, validate-before-write | pass |
+| PATH note: `~/.opencode/bin`, Homebrew, `1.15.10`, do-not-uninstall | pass |
+| Fixtures (temp HOME) | `25 passed, 0 failed` |
+| `make check` on detached `3b48af6` | docs-lint OK, secret-scan OK, exit 0 |
+| CI `make check` on head | SUCCESS |
+| BLOCKING | **0** |
 
-Result: **stop. NO-OP receipt.** Do not open a second implementation PR.
+**Non-blocking (João):** Q-lacfg1-real-ip, Q-lacfg1-m1-apply, Q-lacfg1-path,
+Q-lacfg1-guard-source, Q-lacfg1-cloud-removal, Q-lacfg1-merge — recorded on the
+PR review; agents do not decide.
 
-## 4. Milestones
+## 5. Milestones
 
 | # | Milestone | Exit criteria | Owner | State |
 |---|---|---|---|---|
-| M1 | Step 0 duplicate check | Open/merged PRs + STATE absence recorded; `origin/main` sha recorded; equivalent = #18 | cursor | done |
-| M2 | Spot-check main | Alias constant, local-only flag, docs, tests present on HEAD | cursor | done |
-| M3 | Plan/task view | This file + `agents/TASKS.md` list every row with owner + verify | cursor | done |
-| M4 | Portable check | `make check` exits 0 on the receipt PR | cursor | done |
-| M5 | DSH verify | Exact check in §6 exits 0 (`lat-local-coder-alias-1-noop-ok`) | dsh | done |
-| M6 | Review | Cursor review of exact head reports `BLOCKING: 0` | cursor | done |
-| M7 | Merge | João/CoS merges the NO-OP receipt (**Q-lat-local-coder-alias-1-noop-merge**) | gate:jd | gate |
+| M1 | Step 0 landscape | Open PRs + head sha + prior review invalidity recorded | cursor | done |
+| M2 | Review head `3b48af6b` | Fixtures + make check + scope; BLOCKING count | cursor | done |
+| M3 | Post head-bound review | `CURSOR_REVIEW: APPROVE` + full sha on PR #11 | cursor | done |
+| M4 | Plan/task receipt | This file + `agents/TASKS.md` with owner + verify per row | cursor | done |
+| M5 | Portable check | `make check` exits 0 on the receipt PR | cursor | done |
+| M6 | DSH verify | Exact check in §7 exits 0 (`cos-review-lattice-11-1-ok`) | dsh | ready |
+| M7 | Merge #11 | João/CoS merges PR #11 (**Q-lacfg1-merge**) | gate:jd | gate |
 
-## 5. Task breakdown
+## 6. Task breakdown
 
 | Issue | Task | Owner | Depends on | Verify with |
 |---|---|---|---|---|
-| — | Step 0: list open/merged PRs; note absent STATE; record `origin/main` sha; identify #18 as equivalent | cursor | — | §3 table; `git merge-base --is-ancestor ade1ba6 origin/main` |
-| — | Spot-check: `local-coder` → `qwen2.5-coder:7b`; `docs/local-only-aliases.md` exists; `alias_test.go` exists | cursor | Step 0 | `rg` / `test -f` on main HEAD |
-| — | Rewrite `agents/PLAN.md` + `agents/TASKS.md` as NO-OP receipt | cursor | above | `git diff --name-only origin/main...HEAD` ⊆ plan/tasks |
-| — | Run `make check`; paste command + output in PR body | cursor | above | `make check` → docs-lint OK, secret-scan OK |
-| — | Run the exact check in §6 on the task-PR head | dsh | above | §6 exits 0; `lat-local-coder-alias-1-noop-ok` |
-| — | Merge this NO-OP receipt (**Q-lat-local-coder-alias-1-noop-merge**) | gate:jd | DSH verify | João/CoS only; no agent merge |
+| — | Confirm PR #11 head sha; note if moved past `3b48af6b` | cursor | — | `gh pr view 11 --json headRefOid` |
+| — | Review 4-file patch + run fixtures + `make check` on head | cursor | above | fixtures OK; `make check` exit 0 |
+| — | Post head-bound `CURSOR_REVIEW: APPROVE` / `REQUEST_CHANGES` | cursor | above | review `commit_id` = reviewed sha |
+| — | Rewrite `agents/PLAN.md` + `agents/TASKS.md` as review receipt | cursor | above | diff ⊆ plan/tasks |
+| — | Run `make check` on receipt PR; paste in PR body | cursor | above | `make check` → docs-lint OK, secret-scan OK |
+| — | Run the exact check in §7 on the receipt-PR head | dsh | above | §7 exits 0; `cos-review-lattice-11-1-ok` |
+| — | Merge PR #11 (**Q-lacfg1-merge**) | gate:jd | DSH verify + APPROVE | João/CoS only; no agent merge |
 
-**No DSH implementation / hardware step.** There is no `gate:hardware` work for this task: the fix is already on `main`, and the original issue forbids deploy/restart/Ollama/host config.
+**No DSH implementation / hardware step for this review task.** Host apply +
+PATH edit remain `gate:hardware` on #11 (Q-lacfg1-m1-apply), not part of this
+receipt.
 
-## 6. Exact check DSH must run
+## 7. Exact check DSH must run
 
-Portable and hardware-free; run from the task branch (receipt PR head).
+Portable and hardware-free; run from the **receipt** task branch (`cursor/**`),
+and also confirm the review on PR #11.
 
 ```bash
 set -euo pipefail
@@ -107,70 +116,80 @@ case "$(git rev-parse --abbrev-ref HEAD)" in
   *) echo "FAIL: branch must be cursor/**"; exit 1 ;;
 esac
 
-BASE_SHA=9025a6534b56e30c73b80bc731e1f55b39ba2ee5
-test "$(git merge-base HEAD origin/main)" = "$(git rev-parse origin/main)" \
-  || test "$(git rev-parse origin/main)" = "$BASE_SHA" \
-  || echo "note: origin/main moved since plan base $BASE_SHA (ok if still ancestor of HEAD)"
+EXPECTED_PR11_HEAD=3b48af6b54121c1fce6080765b7e7f0c28468b43
+CURRENT=$(gh pr view 11 --repo pegamonstro/ai-tools-inference-lattice --json headRefOid -q .headRefOid)
+echo "pr11-head=$CURRENT"
+if [ "$CURRENT" != "$EXPECTED_PR11_HEAD" ]; then
+  echo "FAIL: PR #11 head moved; re-review required (expected $EXPECTED_PR11_HEAD)"
+  exit 1
+fi
+echo "pr11-head-stable-ok"
 
-# Equivalent fix is on main
-git merge-base --is-ancestor ade1ba630dda54c25af8a2108f4553c391d6247e origin/main
-echo "pr18-on-main-ok"
+# Head-bound Cursor review must name this sha and APPROVE with BLOCKING: 0
+# (gh --jq does not accept jq --arg; embed the sha in the filter string.)
+REVIEW_HITS=$(gh api repos/pegamonstro/ai-tools-inference-lattice/pulls/11/reviews --paginate \
+  --jq "[.[] | select(.commit_id == \"$EXPECTED_PR11_HEAD\") | select(.body | test(\"CURSOR_REVIEW: APPROVE\")) | select(.body | test(\"BLOCKING: 0\"))] | length")
+if [ "${REVIEW_HITS:-0}" -lt 1 ]; then
+  echo "FAIL: no head-bound CURSOR_REVIEW APPROVE on $EXPECTED_PR11_HEAD"
+  exit 1
+fi
+echo "head-bound-approve-ok"
 
-# Spot-check acceptance already landed (no re-implementation in this PR)
-rg -q 'local-coder.*qwen2.5-coder:7b' cmd/lattice-control/main.go
-rg -q 'LATTICE_LOCAL_ONLY_ALIASES' cmd/lattice-control/main.go
-test -f cmd/lattice-control/alias_test.go
-test -f docs/local-only-aliases.md
-! rg -q 'local-coder.*qwen3-coder:30b' cmd/lattice-control/main.go
-echo "acceptance-on-main-ok"
-
-echo "--- task-PR diff fence (receipt only) ---"
-git diff --name-only origin/main...HEAD | sort | tee /tmp/lat-local-coder-alias-1-files.txt
-# Only architect plan/task files may change
+echo "--- receipt PR diff fence ---"
+git diff --name-only origin/main...HEAD | sort | tee /tmp/cos-review-lattice-11-1-files.txt
 while IFS= read -r f; do
   case "$f" in
     agents/PLAN.md|agents/TASKS.md) ;;
     *) echo "FAIL: unexpected path $f"; exit 1 ;;
   esac
-done < /tmp/lat-local-coder-alias-1-files.txt
-test -s /tmp/lat-local-coder-alias-1-files.txt
+done < /tmp/cos-review-lattice-11-1-files.txt
+test -s /tmp/cos-review-lattice-11-1-files.txt
 echo "diff-fence-ok"
 
-! grep -Eq '^(RUN\.md|STATE\.json|agents/(STATE\.json|DIGEST\.md|DECISIONS\.md))$' /tmp/lat-local-coder-alias-1-files.txt \
+! grep -Eq '^(RUN\.md|STATE\.json|agents/(STATE\.json|DIGEST\.md|DECISIONS\.md))$' /tmp/cos-review-lattice-11-1-files.txt \
   && echo "forbidden-state-absent-ok"
 git diff --check && echo "diff-check-ok"
 
-# Must not touch open #11 / AFM (#22/#16) implementation paths
-! grep -Eq '^(README\.md|deploy/opencode/|scripts/apply-opencode-config\.sh|scripts/tests/test_apply_opencode_config\.sh|cmd/lattice-gateway/providers|docs/specs/lattice-afm-provider\.md|scripts/afm_bench\.py)' /tmp/lat-local-coder-alias-1-files.txt \
+# Must not touch #11 implementation or #22 AFM paths in this receipt
+! grep -Eq '^(deploy/opencode/|scripts/apply-opencode-config\.sh|scripts/tests/test_apply_opencode_config\.sh|cmd/lattice-gateway/providers|docs/specs/lattice-afm-provider\.md|scripts/afm_bench\.py|README\.md)' /tmp/cos-review-lattice-11-1-files.txt \
   && echo "open-pr-paths-untouched-ok"
 
 echo "--- portable check ---"
 make check
 
-# Reconfirm control tests still green on the tree (no code change expected)
-GOCACHE="${GOCACHE:-/tmp/lattice-go-cache}" go vet ./cmd/lattice-control/...
-GOCACHE="${GOCACHE:-/tmp/lattice-go-cache}" go test ./cmd/lattice-control -count=1 \
-  -run 'TestAlias|TestLocalOnly|TestRouteCapability|TestLiteral|TestLocalCoder|TestEnvBool|TestResolveModel'
+# Reconfirm #11 fixtures still green at the reviewed head (read-only)
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+gh api "repos/pegamonstro/ai-tools-inference-lattice/tarball/$EXPECTED_PR11_HEAD" \
+  | tar -xz -C "$TMP" --strip-components=1
+bash "$TMP/scripts/tests/test_apply_opencode_config.sh" | tee /tmp/cos-review-lattice-11-1-fixtures.txt
+grep -q 'fixtures: 25 passed, 0 failed' /tmp/cos-review-lattice-11-1-fixtures.txt
+grep -q 'test_apply_opencode_config: OK' /tmp/cos-review-lattice-11-1-fixtures.txt
+echo "pr11-fixtures-ok"
 
-echo "lat-local-coder-alias-1-noop-ok"
+echo "cos-review-lattice-11-1-ok"
 ```
 
-**Expected:** exit 0 with `branch-prefix-ok`, `pr18-on-main-ok`,
-`acceptance-on-main-ok`, `diff-fence-ok`, `forbidden-state-absent-ok`,
+**Expected:** exit 0 with `branch-prefix-ok`, `pr11-head-stable-ok`,
+`head-bound-approve-ok`, `diff-fence-ok`, `forbidden-state-absent-ok`,
 `diff-check-ok`, `open-pr-paths-untouched-ok`, `docs-lint: OK`,
-`secret-scan: OK (0 findings)`, Go vet/tests green, and
-`lat-local-coder-alias-1-noop-ok`.
+`secret-scan: OK (0 findings)`, `pr11-fixtures-ok`, and
+`cos-review-lattice-11-1-ok`.
 
-**Hardware:** not required. No `gate:hardware` step. Do not deploy, restart
-control/gateway, touch M6/M1 Ollama, pull models, or change host config.
+**Hardware:** not required for this review receipt. No `gate:hardware` step
+here. Do not apply OpenCode config on M1, edit PATH, or touch rpi4/LAN.
 
-## 7. Open questions for João
+## 8. Open questions for João
 
-- [ ] **Q-lat-local-coder-alias-1-noop-merge** — merge this NO-OP receipt after
-      DSH verify. Agents never merge.
-- [ ] **Q-lat-local-coder-alias-1-qwen3** — later task: switch `local-coder`
-      local id to `qwen3-coder:30b` only after the tool-call benchmark passes
-      (already documented in `docs/local-only-aliases.md`; not this PR).
-- [ ] **Q-lat-local-coder-alias-1-main-test-fixture** — `main_test.go` still
-      carries a test-local `qwen2.5-coder:3b` fixture (intentionally left alone
-      by #18). Leave as-is, or clean up in a follow-up? Agents do not decide.
+- [ ] **Q-lacfg1-merge** — merge PR #11 after this head-bound APPROVE + DSH
+      verify. Agents never merge.
+- [ ] **Q-lacfg1-real-ip** — allow the literal `100.80.26.89` in
+      `deploy/opencode/`, or switch to placeholder/env substitution.
+- [ ] **Q-lacfg1-m1-apply** — host apply + PATH edit behind `gate:hardware`
+      (separate from this review).
+- [ ] **Q-lacfg1-path** — confirm canonical managed directory / startup file.
+- [ ] **Q-lacfg1-guard-source** — confirm authoritative guard allowlist source.
+- [ ] **Q-lacfg1-cloud-removal** — confirm live M1 file has no cloud-tagged
+      model after apply.
+- [ ] **Q-cos-review-lattice-11-1-receipt-merge** — merge this review-receipt
+      PR after DSH §6. Agents never merge.
