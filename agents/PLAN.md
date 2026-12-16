@@ -1,94 +1,101 @@
 # PLAN.md — ai-tools-inference-lattice
 
 > **Owner: Cursor cloud agent (architect/planner).** DSH never edits this file
-> on `main`; changes arrive by PR. Last updated: 2026-12-15.
+> on `main`; changes arrive by PR. Last updated: 2026-12-16.
 
-**Task id:** `la-doc-lattice-engineering-manual-1b`
-**Goal:** Docs campaign (JD t75u, 8 Dec 2026), engineering-manual part b/12.
-Draft Build remnant + Environment variables (Control plane / Frontend) from
-snapshotted `manual-part-b.md` (ops manual lines 42–84). Report-only — do not
-rewrite the live operations manual in this PR unless João gates it.
-**Base:** `origin/main` @ current HEAD when this plan lands.
-**Delivery:** exactly one PR from `cursor/**` (this plan). DSH verifies on
-vega-2; João/CoS merges. Never merge/deploy/flash/LAN/`main` push by an agent.
+**Task id:** `lat-local-coder-alias-1`
+**Goal:** LAT-LOCAL-CODER-ALIAS-1 — make the `local-coder` capability alias
+resolve to an installed local model and never fall back to a cloud model
+(JD t2059s10213, 12 Dec 2026 22:14 Lisbon).
+**Verdict:** **NO-OP.** Equivalent work already merged as PR #18 onto
+`origin/main`. This PR is the Step 0 duplicate-check receipt only — no control
+code, no alias retarget, no new tests.
+**Base:** `origin/main` @ `9025a6534b56e30c73b80bc731e1f55b39ba2ee5`
+(merge of #21; ancestor of #18 merge `ade1ba630dda54c25af8a2108f4553c391d6247e`).
+**Delivery:** exactly one PR from `cursor/**` (this plan). DSH verifies the
+NO-OP receipt; João/CoS merges. Never merge/deploy/flash/LAN/`main` push by an
+agent.
 
 ## 1. Objective
 
-Produce an operator-facing draft for the Inference Lattice operations
-(engineering) manual covering **only** the part-b slice:
+Record that LAT-LOCAL-CODER-ALIAS-1 is already satisfied on `main` by merged
+PR #18 (`fix(control): keep local-coder alias local-only`), so this task must
+**not** re-implement the alias map, `LATTICE_LOCAL_ONLY_ALIASES`,
+`docs/local-only-aliases.md`, or `alias_test.go`.
 
-- Labelled parts under `## Key points`: **RPi4 (Debian 13, arm64)**;
-  **Environment variables**; **Control plane (RPi4)**; **Frontend (RPi4)**.
-- `## Decisions` — deltas vs the current manual (or `none`).
-- `## Open questions` — gaps / likely-stale facts marked UNVERIFIED; `MISSING:`
-  if the job-workdir input is absent.
-- `## Source files` — the snapshotted input used.
-- Every claim carries a `path:line` cite to the snapshotted input.
-- Under 400 words; no invented hosts, ports, commands, paths, or statuses.
-
-Done means: draft file present with real content (not “no content provided”);
-`make check` green; DSH verification script exits 0; João gates any fold into
-`docs/manual/operations-manual.md`.
+Done means: Step 0 evidence in this plan + `agents/TASKS.md`; `make check`
+green on the receipt PR; DSH §6 exact check exits 0; no edit to
+`cmd/lattice-control/**` or `docs/local-only-aliases.md` in this PR.
 
 ## 2. Scope
 
-- **In:** `docs/research/la-doc-lattice-engineering-manual-1b/DRAFT.md`,
-  `docs/research/la-doc-lattice-engineering-manual-1b/manual-part-b.md`
-  (reconstructed snapshot when the runner job workdir is missing),
-  `agents/PLAN.md`, `agents/TASKS.md`.
-- **Out:** no edit to live `docs/manual/operations-manual.md` in this PR; no
-  Go/code/deploy/plist/env changes; no merge, deploy, flash, hardware/LAN, or
-  `main` push; do not create/edit `agents/STATE.json`, `agents/DIGEST.md`,
-  `agents/DECISIONS.md`, `.cursor/rules/duo.mdc`, or commit `RUN.md`.
+- **In:** `agents/PLAN.md`, `agents/TASKS.md` (NO-OP receipt + DSH verify
+  script).
+- **Out:** no Go/code change; no edit to `docs/local-only-aliases.md` (already
+  on main); no touch of open PR #11 paths (`deploy/opencode/**`,
+  `scripts/apply-opencode-config.sh`, `scripts/tests/test_apply_opencode_config.sh`);
+  no touch of open PR #22 / closed #16 AFM paths (`README.md`,
+  `cmd/lattice-gateway/providers.go`, `providers_test.go`,
+  `docs/specs/lattice-afm-provider.md`, `scripts/afm_bench.py`) beyond this
+  architect-owned plan/task pair (PLAN/TASKS are intentionally rewritten per
+  duo ownership); no merge, deploy, flash, hardware/LAN, or `main` push; do not
+  create/edit `agents/STATE.json`, `agents/DIGEST.md`, `agents/DECISIONS.md`,
+  `.cursor/rules/duo.mdc`, or commit `RUN.md`.
 - **Absent on this checkout (do not create):** `.cursor/rules/duo.mdc`,
   `agents/STATE.json`, `agents/DECISIONS.md`, `agents/DIGEST.md`.
 
-## 3. Milestones
+## 3. Step 0 — duplicate check (recorded)
+
+| Source | Finding |
+|---|---|
+| Open PRs | **#11** LA-CFG-1 opencode (deploy/scripts only) — do not touch. **#22** lattice-reland-1 / LAT-AFM-1 (AFM provider; successor of closed **#16**) — do not touch AFM files. No open PR re-implements LAT-LOCAL-CODER-ALIAS-1. |
+| Merged PRs | **#18** `duo/lat-local-coder-alias-2` — **equivalent**. Title names LAT-LOCAL-CODER-ALIAS-1. Merged 2026-12-13; merge commit `ade1ba6` is an ancestor of current `origin/main`. |
+| Adjacent merged | #15 LAT-READINESS-1 (docs), #17 LAT-READY-1 (readiness) — not alias retarget / local-only guarantee. |
+| Issues | none matching local-coder / local-brain / capability alias. |
+| STATE tasks | no `agents/STATE.json` on checkout; nothing to list. |
+| `origin/main` sha | `9025a6534b56e30c73b80bc731e1f55b39ba2ee5` |
+
+**Acceptance already on main (spot-check against #18 / HEAD):**
+
+| Criterion | On `main`? |
+|---|---|
+| `local-coder` local id = `qwen2.5-coder:7b` | yes (`cmd/lattice-control/main.go`) |
+| Not hard-coded to `qwen3-coder:30b` | yes (docs follow-up only) |
+| `LATTICE_LOCAL_ONLY_ALIASES` default on; alias never falls to `:cloud`/`-cloud`; loud 5xx with alias + refused cloud in body/telemetry | yes |
+| Table-driven `alias_test.go` (not `main_test.go`) | yes |
+| `docs/local-only-aliases.md` | yes |
+| #11 / #16 files untouched by #18 | yes |
+
+Result: **stop. NO-OP receipt.** Do not open a second implementation PR.
+
+## 4. Milestones
 
 | # | Milestone | Exit criteria | Owner | State |
 |---|---|---|---|---|
-| M1 | Orient | Read open PRs/issues; note absent duo state files; locate or reconstruct input | cursor | done |
-| M2 | Snapshot input | `manual-part-b.md` present (job workdir or reconstructed from ops :42-84) | cursor | done |
-| M3 | Draft report | DRAFT.md has Key points (4 labelled parts), Decisions, Open questions, Source files; cites; <400 words | cursor | done |
-| M4 | Plan/task view | This file + `agents/TASKS.md` list every row with owner + verify | cursor | done |
-| M5 | Portable check | `make check` exits 0 | cursor | done |
-| M6 | DSH verify | Exact check in §6 exits 0 on the PR head (`la-doc-eng-1b-exact-ok`) | dsh | ready |
-| M7 | Review | Cursor review of exact head reports `BLOCKING: 0` (if a separate review pass runs) | cursor | ready |
-| M8 | Merge | João/CoS merges after verify (**Q-la-doc-eng-1b-merge**) | gate:jd | gate |
-| M9 | Fold into manual | Optionally fold Key points into live ops manual (**Q-la-doc-eng-1b-fold**) | gate:jd | gate |
+| M1 | Step 0 duplicate check | Open/merged PRs + STATE absence recorded; `origin/main` sha recorded; equivalent = #18 | cursor | done |
+| M2 | Spot-check main | Alias constant, local-only flag, docs, tests present on HEAD | cursor | done |
+| M3 | Plan/task view | This file + `agents/TASKS.md` list every row with owner + verify | cursor | done |
+| M4 | Portable check | `make check` exits 0 on the receipt PR | cursor | ready |
+| M5 | DSH verify | Exact check in §6 exits 0 (`lat-local-coder-alias-1-noop-ok`) | dsh | ready |
+| M6 | Review | Cursor review of exact head reports `BLOCKING: 0` | cursor | ready |
+| M7 | Merge | João/CoS merges the NO-OP receipt (**Q-lat-local-coder-alias-1-noop-merge**) | gate:jd | gate |
 
-## 4. Task breakdown
+## 5. Task breakdown
 
 | Issue | Task | Owner | Depends on | Verify with |
 |---|---|---|---|---|
-| — | Orient: open PRs/issues; absent duo files; find job-workdir input | cursor | — | `gh pr list --state open`; `test ! -f agents/STATE.json` |
-| — | Materialize `manual-part-b.md` (job workdir or ops :42-84) | cursor | orient | `test -f docs/research/la-doc-lattice-engineering-manual-1b/manual-part-b.md` |
-| — | Write DRAFT.md with required sections + path:line cites; <400 words | cursor | snapshot | `grep -E '^## (Key points|Decisions|Open questions|Source files)$' …/DRAFT.md`; word count |
-| — | Update `agents/PLAN.md` + `agents/TASKS.md` (owner + verify each row) | cursor | draft | `git diff --name-only origin/main...HEAD` |
-| — | Run `make check` on the PR head; paste command + output in PR body | cursor | above | `make check` → `docs-lint: OK`, `secret-scan: OK (0 findings)` |
-| — | Run the exact check in §6 on the task-PR head | dsh | above | §6 exits 0; `la-doc-eng-1b-exact-ok` |
-| — | Merge this PR (**Q-la-doc-eng-1b-merge**) | gate:jd | DSH verify | João/CoS only; no agent merge |
-| — | Decide whether to fold draft into `docs/manual/operations-manual.md` (**Q-la-doc-eng-1b-fold**) | gate:jd | merge | João ruling; no agent fold without gate |
+| — | Step 0: list open/merged PRs; note absent STATE; record `origin/main` sha; identify #18 as equivalent | cursor | — | §3 table; `git merge-base --is-ancestor ade1ba6 origin/main` |
+| — | Spot-check: `local-coder` → `qwen2.5-coder:7b`; `docs/local-only-aliases.md` exists; `alias_test.go` exists | cursor | Step 0 | `rg` / `test -f` on main HEAD |
+| — | Rewrite `agents/PLAN.md` + `agents/TASKS.md` as NO-OP receipt | cursor | above | `git diff --name-only origin/main...HEAD` ⊆ plan/tasks |
+| — | Run `make check`; paste command + output in PR body | cursor | above | `make check` → docs-lint OK, secret-scan OK |
+| — | Run the exact check in §6 on the task-PR head | dsh | above | §6 exits 0; `lat-local-coder-alias-1-noop-ok` |
+| — | Merge this NO-OP receipt (**Q-lat-local-coder-alias-1-noop-merge**) | gate:jd | DSH verify | João/CoS only; no agent merge |
 
-## 5. Interfaces and constraints
-
-- **Draft shape:** four H2 sections only under the deliverable body; Key points
-  must contain labelled **RPi4 (Debian 13, arm64)**, **Environment variables**,
-  **Control plane (RPi4)**, and **Frontend (RPi4)** with real content drawn
-  solely from the snapshotted input.
-- **Cites:** every factual claim →
-  `docs/research/la-doc-lattice-engineering-manual-1b/manual-part-b.md:<line>`.
-- **No invention:** do not add hosts, ports, commands, paths, or statuses
-  absent from the input.
-- **Build/test (portable):** `make check` = docs lint + secret scan. No Go
-  change expected; no hardware required for acceptance.
-- **Forbidden in this PR:** `RUN.md`, `agents/STATE.json`, `agents/DIGEST.md`,
-  `agents/DECISIONS.md`, `STATE.json`, a `main` push, a merge, a deploy, a
-  flash, or any hardware/LAN action.
+**No DSH implementation / hardware step.** There is no `gate:hardware` work for this task: the fix is already on `main`, and the original issue forbids deploy/restart/Ollama/host config.
 
 ## 6. Exact check DSH must run
 
-Portable and hardware-free; run from the task branch.
+Portable and hardware-free; run from the task branch (receipt PR head).
 
 ```bash
 set -euo pipefail
@@ -100,82 +107,70 @@ case "$(git rev-parse --abbrev-ref HEAD)" in
   *) echo "FAIL: branch must be cursor/**"; exit 1 ;;
 esac
 
-DRAFT=docs/research/la-doc-lattice-engineering-manual-1b/DRAFT.md
-INPUT=docs/research/la-doc-lattice-engineering-manual-1b/manual-part-b.md
-test -f "$DRAFT" && test -f "$INPUT" && echo "artifacts-present-ok"
+BASE_SHA=9025a6534b56e30c73b80bc731e1f55b39ba2ee5
+test "$(git merge-base HEAD origin/main)" = "$(git rev-parse origin/main)" \
+  || test "$(git rev-parse origin/main)" = "$BASE_SHA" \
+  || echo "note: origin/main moved since plan base $BASE_SHA (ok if still ancestor of HEAD)"
 
-# JD body is 43 lines / 2198 bytes; file may prepend ```bash for docs-lint balance
-python3 - <<'PY'
-from pathlib import Path
-p = Path("docs/research/la-doc-lattice-engineering-manual-1b/manual-part-b.md")
-lines = p.read_text().splitlines(True)
-assert lines, "empty"
-body_lines = lines[1:] if lines[0].rstrip("\n") == "```bash" else lines
-body = "".join(body_lines).encode()
-assert len(body_lines) == 43, len(body_lines)
-assert len(body) == 2198, len(body)
-live = Path("docs/manual/operations-manual.md").read_text().splitlines(True)[41:84]
-assert body == "".join(live).encode(), "body != ops manual :42-84"
-print("snapshot-shape-ok lines=43 bytes=2198 matches-ops-42-84")
-PY
+# Equivalent fix is on main
+git merge-base --is-ancestor ade1ba630dda54c25af8a2108f4553c391d6247e origin/main
+echo "pr18-on-main-ok"
 
-echo "--- required sections ---"
-grep -E '^## (Key points|Decisions|Open questions|Source files)$' "$DRAFT" | wc -l | grep -qx 4
-grep -E '^### (RPi4 \(Debian 13, arm64\)|Environment variables|Control plane \(RPi4\)|Frontend \(RPi4\))$' "$DRAFT" | wc -l | grep -qx 4
-! grep -qi 'no content provided' "$DRAFT"
-echo "sections-ok"
+# Spot-check acceptance already landed (no re-implementation in this PR)
+rg -q 'local-coder.*qwen2.5-coder:7b' cmd/lattice-control/main.go
+rg -q 'LATTICE_LOCAL_ONLY_ALIASES' cmd/lattice-control/main.go
+test -f cmd/lattice-control/alias_test.go
+test -f docs/local-only-aliases.md
+! rg -q 'local-coder.*qwen3-coder:30b' cmd/lattice-control/main.go
+echo "acceptance-on-main-ok"
 
-echo "--- word budget ---"
-python3 - <<'PY'
-from pathlib import Path
-text = Path("docs/research/la-doc-lattice-engineering-manual-1b/DRAFT.md").read_text()
-body = text[text.index("## Key points"):]
-n = len(body.split())
-print(f"words_from_key_points={n}")
-assert n < 400, n
-PY
+echo "--- task-PR diff fence (receipt only) ---"
+git diff --name-only origin/main...HEAD | sort | tee /tmp/lat-local-coder-alias-1-files.txt
+# Only architect plan/task files may change
+while IFS= read -r f; do
+  case "$f" in
+    agents/PLAN.md|agents/TASKS.md) ;;
+    *) echo "FAIL: unexpected path $f"; exit 1 ;;
+  esac
+done < /tmp/lat-local-coder-alias-1-files.txt
+test -s /tmp/lat-local-coder-alias-1-files.txt
+echo "diff-fence-ok"
 
-echo "--- cites resolve into snapshot ---"
-python3 - <<'PY'
-import re
-from pathlib import Path
-draft = Path("docs/research/la-doc-lattice-engineering-manual-1b/DRAFT.md").read_text()
-inp = Path("docs/research/la-doc-lattice-engineering-manual-1b/manual-part-b.md").read_text().splitlines()
-pat = re.compile(r"docs/research/la-doc-lattice-engineering-manual-1b/manual-part-b\.md:(\d+)(?:-(\d+))?")
-cites = list(pat.finditer(draft))
-assert cites, "no cites"
-for m in cites:
-    a = int(m.group(1)); b = int(m.group(2) or m.group(1))
-    assert 1 <= a <= b <= len(inp), (a, b, len(inp))
-print(f"cites_ok count={len(cites)} input_lines={len(inp)}")
-PY
-
-echo "--- task-PR diff fence ---"
-git diff --name-only origin/main...HEAD | sort | tee /tmp/la-doc-eng-1b-files.txt
-! grep -Eq '^(RUN\.md|STATE\.json|agents/(STATE\.json|DIGEST\.md|DECISIONS\.md))$' /tmp/la-doc-eng-1b-files.txt \
+! grep -Eq '^(RUN\.md|STATE\.json|agents/(STATE\.json|DIGEST\.md|DECISIONS\.md))$' /tmp/lat-local-coder-alias-1-files.txt \
   && echo "forbidden-state-absent-ok"
 git diff --check && echo "diff-check-ok"
+
+# Must not touch open #11 / AFM (#22/#16) implementation paths
+! grep -Eq '^(README\.md|deploy/opencode/|scripts/apply-opencode-config\.sh|scripts/tests/test_apply_opencode_config\.sh|cmd/lattice-gateway/providers|docs/specs/lattice-afm-provider\.md|scripts/afm_bench\.py)' /tmp/lat-local-coder-alias-1-files.txt \
+  && echo "open-pr-paths-untouched-ok"
 
 echo "--- portable check ---"
 make check
 
-echo "la-doc-eng-1b-exact-ok"
+# Reconfirm control tests still green on the tree (no code change expected)
+GOCACHE="${GOCACHE:-/tmp/lattice-go-cache}" go vet ./cmd/lattice-control/...
+GOCACHE="${GOCACHE:-/tmp/lattice-go-cache}" go test ./cmd/lattice-control -count=1 \
+  -run 'TestAlias|TestLocalOnly|TestRouteCapability|TestLiteral|TestLocalCoder|TestEnvBool|TestResolveModel'
+
+echo "lat-local-coder-alias-1-noop-ok"
 ```
 
-**Expected:** exit 0 with `branch-prefix-ok`, `artifacts-present-ok`,
-`snapshot-shape-ok`, `sections-ok`, `words_from_key_points=<400`, `cites_ok`,
-`forbidden-state-absent-ok`, `diff-check-ok`, `docs-lint: OK`,
-`secret-scan: OK (0 findings)`, and `la-doc-eng-1b-exact-ok`.
+**Expected:** exit 0 with `branch-prefix-ok`, `pr18-on-main-ok`,
+`acceptance-on-main-ok`, `diff-fence-ok`, `forbidden-state-absent-ok`,
+`diff-check-ok`, `open-pr-paths-untouched-ok`, `docs-lint: OK`,
+`secret-scan: OK (0 findings)`, Go vet/tests green, and
+`lat-local-coder-alias-1-noop-ok`.
 
-**Hardware:** not required for this PR. No `gate:hardware` step.
+**Hardware:** not required. No `gate:hardware` step. Do not deploy, restart
+control/gateway, touch M6/M1 Ollama, pull models, or change host config.
 
 ## 7. Open questions for João
 
-- [ ] **Q-la-doc-eng-1b-merge** — merge this PR after DSH verify. Agents never merge.
-- [ ] **Q-la-doc-eng-1b-fold** — fold DRAFT Key points into
-      `docs/manual/operations-manual.md` §§2–3 (this slice), or keep research-only?
-- [ ] **Q-la-doc-eng-1b-snapshot** — confirm the reconstructed
-      `manual-part-b.md` matches the JD t75u job-workdir snapshot
-      (ops lines 42–84, 43 lines / 2198 bytes). Marked UNVERIFIED in the draft.
-- [ ] **Q-la-doc-eng-1b-cut** — confirm the part-b cut ending before Gateway
-      (Mac) env vars is intentional for b/12.
+- [ ] **Q-lat-local-coder-alias-1-noop-merge** — merge this NO-OP receipt after
+      DSH verify. Agents never merge.
+- [ ] **Q-lat-local-coder-alias-1-qwen3** — later task: switch `local-coder`
+      local id to `qwen3-coder:30b` only after the tool-call benchmark passes
+      (already documented in `docs/local-only-aliases.md`; not this PR).
+- [ ] **Q-lat-local-coder-alias-1-main-test-fixture** — `main_test.go` still
+      carries a test-local `qwen2.5-coder:3b` fixture (intentionally left alone
+      by #18). Leave as-is, or clean up in a follow-up? Agents do not decide.
