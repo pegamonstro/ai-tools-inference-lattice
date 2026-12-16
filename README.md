@@ -26,6 +26,29 @@ A lightweight distributed inference **control and execution** system for a three
 
 Routing is a function of `privacy` (`LOCAL_ONLY` is a hard gate; the other levels are accepted but **not distinguished**), `latency_class` (interactive → cloud; batch → local), and the model's own cloud tag. Cloud = fast but burns token budget; local = free but slow (~10 tok/s warm, worse cold/long-context). Two things the design describes are **not implemented**: no fallback to cloud when the Mac is unavailable (a local-resolved request returns `503`), and no 3-parallel cloud cap. See [docs/lattice-design.md](docs/lattice-design.md) for the design and the recorded drifts.
 
+## Providers
+
+The gateway serves local engines through `LATTICE_GATEWAY_PROVIDERS`. With the
+variable unset it is Ollama-only, exactly as it always has been; every other
+kind is opt-in per providers file, and **AFM is default OFF**.
+
+| kind | engine | endpoint shape | default |
+|---|---|---|---|
+| `ollama` | Ollama (native `/api/chat`) | `http://localhost:11434` | on when no providers file is set |
+| `mlx` | `mlx-lm` OpenAI-compatible server | loopback HTTP | off |
+| `mflux`, `sdxl` | image sidecars (mflux / stable-diffusion.cpp) | loopback HTTP | off |
+| `speech` | kokoro-mlx + mlx-whisper sidecar | loopback HTTP | off |
+| `afm` | Apple Foundation Models, via the code-signed Mac helper | `http://127.0.0.1:<port>` or `unix:///…` (0600 socket) | **off** |
+
+`kind: "afm"` is chat-only and refuses any endpoint that is not loopback or a
+Unix socket at startup, so the helper can never be reached across the LAN. The
+helper is the only sanctioned path to on-device AFM: it must be code-signed and
+must never be Apple's `fm serve` on a network port. AFM also enforces its
+concurrency-1 licence rule inside the provider. See
+[docs/specs/lattice-afm-provider.md](docs/specs/lattice-afm-provider.md) for the
+licence conditions and the three-layer kill switch (all OFF until the §7
+acceptance list is green).
+
 ## Phases
 
 0 charter/repo/baseline → 1 `inference.v1` protocol → 2 RPi4 Control → 3 Mac Gateway → 4 E2E integration → 5 failure/fallback → 6 RPi3 integration *(out of scope)* → 7 observability/hardening → 8 provider abstraction → 9 advanced scheduling → 10 Lattice 2.x.

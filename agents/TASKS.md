@@ -1,49 +1,44 @@
-# TASKS.md — LAT-LOCAL-CODER-ALIAS-1 (`lat-local-coder-alias-1`)
+# TASKS.md — LATTICE-RELAND-1 (`lattice-reland-1`)
 
-Source plan: `agents/PLAN.md`. JD t2059s10213 wants capability aliases that
-resolve only to installed local models and never fall back to cloud.
+Source plan: `agents/PLAN.md`. RE-LAND cancelled stuck work; this job replaces
+JD t1166u/t1167u/t2098s10467. **Step 0** kept only **LAT-AFM-1** (KEEP revive
+from tag `archive-wip/lat-afm-1`; PR #16 closed unmerged). Spec LAT-AFM-0
+already on main via #9. Provider code default OFF; mocked-helper tests;
+benchmark dry-run only — never live AFM / helper / config flip.
 
-**Verdict:** **NO-OP.** Equivalent fix already merged as **PR #18** onto
-`origin/main` @ `9025a6534b56e30c73b80bc731e1f55b39ba2ee5` (merge commit of
-#18: `ade1ba630dda54c25af8a2108f4553c391d6247e`).
-**Kind:** duplicate-check receipt (plan/tasks only; no Go/code/deploy).
-**Scope fence:** `agents/PLAN.md`, `agents/TASKS.md`.
-**Do not touch:** open #11 paths; AFM paths from open #22 / closed #16;
-`cmd/lattice-control/**` and `docs/local-only-aliases.md` (already correct on
-main).
+**Kind:** KEEP revive (code + tests + docs); not a from-scratch rewrite.
+**Scope fence:** `cmd/lattice-gateway/providers.go`,
+`cmd/lattice-gateway/providers_test.go`, `docs/specs/lattice-afm-provider.md`,
+`scripts/afm_bench.py`, `README.md` (Providers table only; keep readiness),
+`agents/PLAN.md`, `agents/TASKS.md`.
 **Absent (do not create/edit):** `.cursor/rules/duo.mdc`, `agents/STATE.json`,
 `agents/DIGEST.md`, `agents/DECISIONS.md`; never commit `RUN.md`.
-**Hardware/LAN:** **not needed for acceptance.**
-**Delivery:** exactly one PR from `cursor/**`; DSH runs §6 verify; João merges.
+**Hardware/LAN:** **not needed for acceptance.** No `gate:hardware`.
+**Delivery:** exactly one PR from `cursor/**`; DSH runs §6 verify; merge only
+after `CURSOR_REVIEW: APPROVE` + runner safe-merge (João/CoS).
 
 Status legend: `DONE` | `READY` | `GATE-JD` | `SKIPPED`.
 
 | ID | Owner | Status | Task | Verify |
 |---|---|---|---|---|
-| T0 | owner:cursor | DONE | Step 0 duplicate check: open PRs #11 + #22; merged #18 is equivalent LAT-LOCAL-CODER-ALIAS-1; no STATE.json; record `origin/main` sha | `gh pr view 18 --json state,mergeCommit`; `git merge-base --is-ancestor ade1ba6 origin/main` |
-| T1 | owner:cursor | DONE | Spot-check main: `local-coder`→`qwen2.5-coder:7b`, `LATTICE_LOCAL_ONLY_ALIASES`, `alias_test.go`, `docs/local-only-aliases.md`; no `qwen3-coder:30b` hard-code | `rg` / `test -f` on HEAD |
-| T2 | owner:cursor | DONE | Rewrite this plan/task pair as the NO-OP receipt; no control or docs implementation files | `git diff --name-only origin/main...HEAD` ⊆ `agents/PLAN.md` `agents/TASKS.md` |
-| T3 | owner:cursor | DONE | Run `make check` on the PR head; paste command + output in the PR body | `make check` exits 0 |
-| T4 | owner:dsh | DONE | Run the exact check in `agents/PLAN.md` §6 on the PR head; mirror command + output in the PR body / RUN.md (uncommitted) | §6 exits 0; `lat-local-coder-alias-1-noop-ok` |
-| T5 | owner:cursor | DONE | Review the exact head: NO-OP fence, #11/#22 paths untouched, #18 on main | Review reports `BLOCKING: 0` |
-| T6 | gate:jd | GATE-JD | **Q-lat-local-coder-alias-1-noop-merge** — merge NO-OP receipt after DSH verify | João/CoS merges; no agent merge |
-| T7 | gate:jd | GATE-JD | **Q-lat-local-coder-alias-1-qwen3** — later: promote `local-coder` to `qwen3-coder:30b` after tool-call benchmark | João ruling; separate task |
-| T8 | gate:jd | GATE-JD | **Q-lat-local-coder-alias-1-main-test-fixture** — leave or clean `main_test.go` test-local `3b` fixture | João ruling |
+| T0 | owner:cursor | DONE | Step 0: scan `origin/main`, merged/open PRs; evidence that LAT-AFM-1 code is unlanded (#16 closed, no `case "afm"` on main); no other rows in brief | `gh pr view 16 --json state,mergedAt`; `git grep -n 'case "afm"' origin/main -- cmd/lattice-gateway/providers.go` exits 1 |
+| T1 | owner:cursor | DONE | Revive KEEP files from `archive-wip/lat-afm-1` @ `6bccc53` onto `origin/main`; re-apply Providers README section without dropping readiness prose | `test -f scripts/afm_bench.py`; `rg -n 'case "afm":' cmd/lattice-gateway/providers.go` |
+| T2 | owner:cursor | DONE | Update `agents/PLAN.md` + this task view; every row has owner + verify | `rg -n 'lattice-reland-1' agents/PLAN.md agents/TASKS.md` |
+| T3 | owner:cursor | DONE | Run `make check` on the PR head; paste command + output in the PR body | `make check` → `docs-lint: OK`, `secret-scan: OK (0 findings)` |
+| T4 | owner:cursor | DONE | Re-run archived AFM unit tests (mocked helper / unix socket); never `--live` bench | `go test ./cmd/lattice-gateway/ -count=1 -run 'AFM'` |
+| T5 | owner:dsh | DONE | Run the exact check in `agents/PLAN.md` §6 on the PR head (after rebase onto `origin/main` @ `f0d19d5`); mirror output in PR body / uncommitted RUN.md | §6 exits 0; `lattice-reland-1-exact-ok` |
+| T6 | owner:cursor | DONE | Review exact head `4a7a54e` (post-rebase + DSH §6): default OFF, no deploy JSON flip, no live AFM, scope fence, `CURSOR_REVIEW: APPROVE` | Review reports `BLOCKING: 0` |
+| T7 | gate:jd | GATE-JD | **Q-lattice-reland-1-merge** — runner safe-merge after DSH verify + approve | João/CoS / runner only; no agent merge |
+| T8 | gate:jd | GATE-JD | **Q-lattice-reland-1-enable** — live AFM / helper / §7 / kill-switch (JD hold) | Out of scope for this PR |
+| T9 | gate:jd | GATE-JD | **Q-lattice-reland-1-ci-go** — whether to add `go test` to CI later | João ruling |
 
 ## Portable check (copy/paste)
 
 ```bash
 make check
+go test ./cmd/lattice-gateway/ -count=1 -run 'AFM'
 # then the exact check in agents/PLAN.md §6
 ```
 
-Expected: `docs-lint: OK`, `secret-scan: OK (0 findings)`, diff limited to
-`agents/PLAN.md` + `agents/TASKS.md`, PR #18 still ancestor of `origin/main`,
-control alias tests green with no code change in this PR.
-
-## Single next action
-
-T4 DSH §6 verify is **DONE** (`lat-local-coder-alias-1-noop-ok`). Next: Cursor
-review (T5) then João/CoS merge (**Q-lat-local-coder-alias-1-noop-merge**).
-Do **not** re-implement the alias fix, deploy, restart services, or touch
-M6/M1 Ollama.
+Expected: `docs-lint: OK`, `secret-scan: OK (0 findings)`, AFM unit tests
+green, deploy JSON still has no `kind: "afm"`, diff limited to the fenced paths.
