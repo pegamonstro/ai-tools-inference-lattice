@@ -65,7 +65,7 @@ safe-merge (**Q-lattice-reland-1-merge**).
 | M3 | Portable check | `make check` exits 0 | cursor | done |
 | M4 | Go unit tests | `go test ./cmd/lattice-gateway/ -count=1 -run 'AFM'` exits 0 (mocked helper only) | cursor | done |
 | M5 | DSH verify | Exact check in §6 exits 0 on the PR head (`lattice-reland-1-exact-ok`) | dsh | ready |
-| M6 | Review | `CURSOR_REVIEW: APPROVE` on current head; `BLOCKING: 0` | cursor | ready |
+| M6 | Review | `CURSOR_REVIEW: APPROVE` on current head; `BLOCKING: 0` | cursor | done |
 | M7 | Merge | Runner safe-merge after approve (**Q-lattice-reland-1-merge**) | gate:jd | gate |
 | M8 | Live enable | AFM kill-switch / §7 acceptance / helper deploy — **not this PR** | gate:jd | gate |
 

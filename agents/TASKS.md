@@ -27,7 +27,7 @@ Status legend: `DONE` | `READY` | `GATE-JD` | `SKIPPED`.
 | T3 | owner:cursor | DONE | Run `make check` on the PR head; paste command + output in the PR body | `make check` → `docs-lint: OK`, `secret-scan: OK (0 findings)` |
 | T4 | owner:cursor | DONE | Re-run archived AFM unit tests (mocked helper / unix socket); never `--live` bench | `go test ./cmd/lattice-gateway/ -count=1 -run 'AFM'` |
 | T5 | owner:dsh | DONE | Run the exact check in `agents/PLAN.md` §6 on the PR head (after rebase onto `origin/main` @ `f0d19d5`); mirror output in PR body / uncommitted RUN.md | §6 exits 0; `lattice-reland-1-exact-ok` |
-| T6 | owner:cursor | READY | Review exact head: default OFF, no deploy JSON flip, no live AFM, scope fence, `CURSOR_REVIEW: APPROVE` | Review reports `BLOCKING: 0` |
+| T6 | owner:cursor | DONE | Review exact head `4a7a54e` (post-rebase + DSH §6): default OFF, no deploy JSON flip, no live AFM, scope fence, `CURSOR_REVIEW: APPROVE` | Review reports `BLOCKING: 0` |
 | T7 | gate:jd | GATE-JD | **Q-lattice-reland-1-merge** — runner safe-merge after DSH verify + approve | João/CoS / runner only; no agent merge |
 | T8 | gate:jd | GATE-JD | **Q-lattice-reland-1-enable** — live AFM / helper / §7 / kill-switch (JD hold) | Out of scope for this PR |
 | T9 | gate:jd | GATE-JD | **Q-lattice-reland-1-ci-go** — whether to add `go test` to CI later | João ruling |
