@@ -126,10 +126,14 @@ fi
 echo "pr11-head-stable-ok"
 
 # Head-bound Cursor review must name this sha and APPROVE with BLOCKING: 0
-gh api repos/pegamonstro/ai-tools-inference-lattice/pulls/11/reviews --paginate \
-  --jq --arg h "$EXPECTED_PR11_HEAD" \
-  '[.[] | select(.commit_id == $h) | select(.body | test("CURSOR_REVIEW: APPROVE")) | select(.body | test("BLOCKING: 0"))] | length' \
-  | awk '{ if ($1+0 < 1) { print "FAIL: no head-bound CURSOR_REVIEW APPROVE"; exit 1 } else { print "head-bound-approve-ok" } }'
+# (gh --jq does not accept jq --arg; embed the sha in the filter string.)
+REVIEW_HITS=$(gh api repos/pegamonstro/ai-tools-inference-lattice/pulls/11/reviews --paginate \
+  --jq "[.[] | select(.commit_id == \"$EXPECTED_PR11_HEAD\") | select(.body | test(\"CURSOR_REVIEW: APPROVE\")) | select(.body | test(\"BLOCKING: 0\"))] | length")
+if [ "${REVIEW_HITS:-0}" -lt 1 ]; then
+  echo "FAIL: no head-bound CURSOR_REVIEW APPROVE on $EXPECTED_PR11_HEAD"
+  exit 1
+fi
+echo "head-bound-approve-ok"
 
 echo "--- receipt PR diff fence ---"
 git diff --name-only origin/main...HEAD | sort | tee /tmp/cos-review-lattice-11-1-files.txt
