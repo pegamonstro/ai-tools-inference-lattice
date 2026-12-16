@@ -76,8 +76,8 @@ Result: **stop. NO-OP receipt.** Do not open a second implementation PR.
 | M2 | Spot-check main | Alias constant, local-only flag, docs, tests present on HEAD | cursor | done |
 | M3 | Plan/task view | This file + `agents/TASKS.md` list every row with owner + verify | cursor | done |
 | M4 | Portable check | `make check` exits 0 on the receipt PR | cursor | done |
-| M5 | DSH verify | Exact check in §6 exits 0 (`lat-local-coder-alias-1-noop-ok`) | dsh | ready |
-| M6 | Review | Cursor review of exact head reports `BLOCKING: 0` | cursor | ready |
+| M5 | DSH verify | Exact check in §6 exits 0 (`lat-local-coder-alias-1-noop-ok`) | dsh | done |
+| M6 | Review | Cursor review of exact head reports `BLOCKING: 0` | cursor | done |
 | M7 | Merge | João/CoS merges the NO-OP receipt (**Q-lat-local-coder-alias-1-noop-merge**) | gate:jd | gate |
 
 ## 5. Task breakdown

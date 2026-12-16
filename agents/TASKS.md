@@ -25,7 +25,7 @@ Status legend: `DONE` | `READY` | `GATE-JD` | `SKIPPED`.
 | T2 | owner:cursor | DONE | Rewrite this plan/task pair as the NO-OP receipt; no control or docs implementation files | `git diff --name-only origin/main...HEAD` ⊆ `agents/PLAN.md` `agents/TASKS.md` |
 | T3 | owner:cursor | DONE | Run `make check` on the PR head; paste command + output in the PR body | `make check` exits 0 |
 | T4 | owner:dsh | DONE | Run the exact check in `agents/PLAN.md` §6 on the PR head; mirror command + output in the PR body / RUN.md (uncommitted) | §6 exits 0; `lat-local-coder-alias-1-noop-ok` |
-| T5 | owner:cursor | READY | Review the exact head: NO-OP fence, #11/#22 paths untouched, #18 on main | Review reports `BLOCKING: 0` |
+| T5 | owner:cursor | DONE | Review the exact head: NO-OP fence, #11/#22 paths untouched, #18 on main | Review reports `BLOCKING: 0` |
 | T6 | gate:jd | GATE-JD | **Q-lat-local-coder-alias-1-noop-merge** — merge NO-OP receipt after DSH verify | João/CoS merges; no agent merge |
 | T7 | gate:jd | GATE-JD | **Q-lat-local-coder-alias-1-qwen3** — later: promote `local-coder` to `qwen3-coder:30b` after tool-call benchmark | João ruling; separate task |
 | T8 | gate:jd | GATE-JD | **Q-lat-local-coder-alias-1-main-test-fixture** — leave or clean `main_test.go` test-local `3b` fixture | João ruling |
