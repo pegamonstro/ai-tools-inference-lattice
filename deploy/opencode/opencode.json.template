@@ -1,0 +1,51 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "autoupdate": false,
+  "share": "disabled",
+  "snapshot": false,
+  "model": "lattice/gemma4:26b",
+  "small_model": "lattice/gemma4:26b",
+  "enabled_providers": ["lattice"],
+  "provider": {
+    "lattice": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Lattice (guard allowlist, local models only)",
+      "options": {
+        "baseURL": "http://100.80.26.89:8080/v1",
+        "apiKey": "lattice-local-noauth"
+      },
+      "models": {
+        "gemma4:12b": {
+          "name": "gemma4:12b",
+          "tool_call": true,
+          "limit": { "context": 32768, "output": 8192 }
+        },
+        "gemma4:26b": {
+          "name": "gemma4:26b",
+          "tool_call": true,
+          "limit": { "context": 32768, "output": 8192 }
+        },
+        "gemma4:31b": {
+          "name": "gemma4:31b",
+          "tool_call": true,
+          "limit": { "context": 32768, "output": 8192 }
+        },
+        "qwen3.8:27b": {
+          "name": "qwen3.8:27b",
+          "tool_call": true,
+          "limit": { "context": 32768, "output": 8192 }
+        }
+      }
+    }
+  },
+  "permission": {
+    "read": "allow",
+    "edit": "allow",
+    "bash": "deny",
+    "webfetch": "deny",
+    "websearch": "deny",
+    "external_directory": "deny",
+    "task": "deny",
+    "doom_loop": "deny"
+  }
+}
