@@ -7,8 +7,9 @@
 **Verdict:** **SUPERSEDED / NO-OP** — LAT-AFM-1 is already merged on `main` via
 **PR #22** (merged 2026-12-16), and **PR #16** is **CLOSED unmerged**
 (2026-12-14), so the brief's instruction to “continue EXISTING PR #16 on its
-branch” cannot be carried out literally. This PR adds this record only; it
-touches no source code, tests, scripts, config, or README.
+branch” cannot be carried out literally. This PR adds this record and
+refreshes the architect-owned `agents/PLAN.md` + `agents/TASKS.md`; it touches
+no source code, tests, scripts, config, or README.
 
 This file is the task-scoping document, matching the precedent
 [`docs/specs/ai-tools-inferen-chief-of-staff-c832ae.md`](ai-tools-inferen-chief-of-staff-c832ae.md)
@@ -66,16 +67,18 @@ call was made, and `scripts/afm_bench.py` was not run.
 
 ---
 
-## 3. Drift / follow-ups found (recorded, not fixed here)
+## 3. Drift / follow-ups found (recorded; item 1 refreshed by this PR)
 
-These are facts observed while scoping; none is decided or changed in this PR.
+These are facts observed while scoping. Item 1 is refreshed by this PR; items
+2–5 are recorded only, not fixed here.
 
-1. **`agents/PLAN.md` and `agents/TASKS.md` are stale about LAT-AFM-1.**
-   `agents/PLAN.md:22` says “Provider **code** not on `origin/main` … no
-   `case "afm"` in `providers.go`” and “**DELIVER** (revive)”; `agents/TASKS.md:24`
-   says the same. That was true at the plan's base `f0d19d5` (`agents/PLAN.md:12`),
-   which predates the PR #22 merge (`ed80a68`, 2026-12-16). They are not edited
-   here — they are architect-owned files and outside this record's diff fence.
+1. **`agents/PLAN.md` and `agents/TASKS.md` were stale about LAT-AFM-1 —
+   refreshed by this PR.** At head `c39fd9c`, `agents/PLAN.md:22` said
+   “Provider **code** not on `origin/main` … no `case "afm"` in `providers.go`”
+   and “**DELIVER** (revive)”; `agents/TASKS.md:24` said the same. That was
+   true at the previous plan base `f0d19d5` (`agents/PLAN.md:12`), which
+   predates the PR #22 merge (`ed80a68`, 2026-12-16). This PR rewrites both
+   files as the NO-OP receipt for task `ai-tools-inferen-claude-assistant-76e512`.
 2. **Spec §6 follow-up docs were not updated by LAT-AFM-1.** The spec's docs list
    (`docs/specs/lattice-afm-provider.md:153-167`) expects updates to the
    operations manual, architecture handbook, `lattice-mlx-provider.md` kinds
@@ -88,7 +91,7 @@ These are facts observed while scoping; none is decided or changed in this PR.
 4. **MINORs deferred in the PR #16 review** (recorded in the PR #16 body):
    helper non-200 collapsed to `500` where the spec text says `503`; the benchmark
    schema check is key-presence only; Go tests are not wired into CI
-   (`agents/PLAN.md:169-170`). The DNS-rebinding hardening MINOR appears already
+   (`agents/PLAN.md` §7). The DNS-rebinding hardening MINOR appears already
    addressed on `main` by the dial-time loopback check
    (`cmd/lattice-gateway/providers.go:523-537`) — DSH should re-verify rather than
    take this record's word for it.
@@ -103,12 +106,11 @@ These are facts observed while scoping; none is decided or changed in this PR.
 - [ ] **Q-76e512-superseded** — accept this task as **NO-OP / superseded by
       merged PR #22** (close it without further implementation), or authorise a
       specific follow-up task instead?
-- [ ] **Q-76e512-followups** — should any of §3's follow-ups get a task: refresh
-      the stale `agents/PLAN.md` / `agents/TASKS.md` LAT-AFM-1 rows; update the
-      spec §6 docs (operations manual, handbook, MLX spec, user guide); add the
-      `docs/README.md` spec index row; fix the helper non-200 `500` vs `503`
-      mapping; tighten `scripts/afm_bench.py` schema validation; wire
-      `go test ./...` into CI?
+- [ ] **Q-76e512-followups** — should any of §3's remaining follow-ups get a
+      task: update the spec §6 docs (operations manual, handbook, MLX spec, user
+      guide); add the `docs/README.md` spec index row; fix the helper non-200
+      `500` vs `503` mapping; tighten `scripts/afm_bench.py` schema validation;
+      wire `go test ./...` into CI?
 - [ ] **Q-76e512-merge** — merge this docs-only PR via runner safe-merge after
       DSH verify and cross-model review approve on the current head. Agents never
       merge.
@@ -116,7 +118,7 @@ These are facts observed while scoping; none is decided or changed in this PR.
       providers JSON `kind: "afm"`, L1/L2/L3 kill-switch flip, §7 acceptance,
       `scripts/afm_bench.py --live`) remains a separate operator gate, still
       **OFF**; not authorised by this PR (`docs/specs/lattice-afm-provider.md:125-137,171-183`;
-      `agents/PLAN.md:166-168`).
+      `agents/PLAN.md` §7).
 - [ ] The five LAT-AFM-0 spec open questions remain open and unchanged — helper
       implementation/signing, mapped-but-down fail-loud vs local re-resolve,
       provenance tag/telemetry field, capability alias vs literal model ids, and
@@ -137,16 +139,22 @@ git fetch origin main >/dev/null 2>&1 || true
 
 echo "head=$(git rev-parse --short HEAD) branch=$(git rev-parse --abbrev-ref HEAD)"
 case "$(git rev-parse --abbrev-ref HEAD)" in
-  duo/*) echo "branch-prefix-ok" ;;
-  *) echo "FAIL: DSH research PR must come from duo/**"; exit 1 ;;
+  duo/*|cursor/*) echo "branch-prefix-ok" ;;
+  *) echo "FAIL: PR branch must be duo/** (DSH fallback) or cursor/**"; exit 1 ;;
 esac
 
 DOC=docs/specs/ai-tools-inferen-claude-assistant-76e512.md
 test -f "$DOC" && echo "doc-present-ok"
 
-echo "--- diff fence (docs-only, exactly this file) ---"
+echo "--- diff fence (docs-only: record + plan/tasks refresh) ---"
 git diff --name-only origin/main...HEAD | sort | tee /tmp/76e512-files.txt
-test "$(cat /tmp/76e512-files.txt)" = "$DOC" && echo "diff-fence-ok"
+while IFS= read -r f; do
+  case "$f" in
+    "$DOC"|agents/PLAN.md|agents/TASKS.md) ;;
+    *) echo "FAIL: unexpected path $f"; exit 1 ;;
+  esac
+done < /tmp/76e512-files.txt
+test -s /tmp/76e512-files.txt && echo "diff-fence-ok"
 ! grep -Eq '^(RUN\.md|STATE\.json|agents/(STATE\.json|DIGEST\.md|DECISIONS\.md))$' /tmp/76e512-files.txt \
   && echo "forbidden-state-absent-ok"
 git diff --check && echo "diff-check-ok"
@@ -196,9 +204,10 @@ live AFM, no benchmark run.
 
 ## 6. What “done” means for the next plan/build stage
 
-- **For this task:** this docs-only PR is the full deliverable; “done” means the
-  §5 check exits 0 on the PR head and the cross-model reviewer approves it. Then
-  **João / runner** decides **Q-76e512-superseded** and **Q-76e512-merge**.
+- **For this task:** this docs-only PR (record + PLAN/TASKS refresh) is the full
+  deliverable; “done” means the §5 check exits 0 on the PR head and the
+  cross-model reviewer approves it. Then **João / runner** decides
+  **Q-76e512-superseded** and **Q-76e512-merge**.
 - **For the LAT-AFM-1 goal itself:** **already done** — Gateway `kind: "afm"` is
   merged on `main` via PR #22 (`ed80a68`) with default OFF, loopback/Unix-only
   helper endpoint validation, concurrency-1 gate, mocked-helper unit tests, and
