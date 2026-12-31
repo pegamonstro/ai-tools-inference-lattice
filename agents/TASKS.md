@@ -1,36 +1,47 @@
-# TASKS.md — LATTICE-RELAND-1 (`lattice-reland-1`)
+# TASKS.md — LAT-AFM-1 retry (`ai-tools-inferen-claude-assistant-76e512`)
 
-Source plan: `agents/PLAN.md`. RE-LAND cancelled stuck work; this job replaces
-JD t1166u/t1167u/t2098s10467. **Step 0** kept only **LAT-AFM-1** (KEEP revive
-from tag `archive-wip/lat-afm-1`; PR #16 closed unmerged). Spec LAT-AFM-0
-already on main via #9. Provider code default OFF; mocked-helper tests;
-benchmark dry-run only — never live AFM / helper / config flip.
+Source plan: `agents/PLAN.md`. Brief: build `kind=afm` per merged LAT-AFM-0
+spec (lattice #9), default OFF, AFM via 127.0.0.1 signed helper,
+mocked-helper unit tests, README provider table update; continue EXISTING
+PR #16 on its branch.
 
-**Kind:** KEEP revive (code + tests + docs); not a from-scratch rewrite.
-**Scope fence:** `cmd/lattice-gateway/providers.go`,
-`cmd/lattice-gateway/providers_test.go`, `docs/specs/lattice-afm-provider.md`,
-`scripts/afm_bench.py`, `README.md` (Providers table only; keep readiness),
+**Verdict:** **NO-OP / SUPERSEDED.** Full LAT-AFM-1 already merged on
+`origin/main` via **PR #22** (merge commit
+`ed80a6838e0e66f0eb1056914b694e5f59d742b5`, 2026-12-16); LAT-AFM-0 spec merged
+via **PR #9**; **PR #16 is CLOSED unmerged** (`mergedAt: null`), so it cannot
+be continued. Base `origin/main` @
+`c39fd9cb3372dcbe651577c1ddbe763b727ef218`.
+**Kind:** docs-only scoping receipt (spec record + plan/task refresh); no Go,
+test, config, script, or README change.
+**Scope fence:** `docs/specs/ai-tools-inferen-claude-assistant-76e512.md`,
 `agents/PLAN.md`, `agents/TASKS.md`.
+**Do not touch:** `cmd/lattice-gateway/providers.go`,
+`cmd/lattice-gateway/providers_test.go`,
+`docs/specs/lattice-afm-provider.md`, `scripts/afm_bench.py`, `README.md`,
+`deploy/gateway-providers.json` (already correct on main; AFM stays OFF).
 **Absent (do not create/edit):** `.cursor/rules/duo.mdc`, `agents/STATE.json`,
 `agents/DIGEST.md`, `agents/DECISIONS.md`; never commit `RUN.md`.
-**Hardware/LAN:** **not needed for acceptance.** No `gate:hardware`.
-**Delivery:** exactly one PR from `cursor/**`; DSH runs §6 verify; merge only
-after `CURSOR_REVIEW: APPROVE` + runner safe-merge (João/CoS).
+**Hardware/LAN:** **not needed for acceptance.** No `gate:hardware` step.
+**Delivery:** exactly one PR from `duo/**` (DSH plan fallback), branch
+`duo/ai-tools-inferen-claude-assistant-76e512`; DSH runs §6 verify; Cursor
+reviews; João/CoS merges via runner safe-merge.
 
 Status legend: `DONE` | `READY` | `GATE-JD` | `SKIPPED`.
 
 | ID | Owner | Status | Task | Verify |
 |---|---|---|---|---|
-| T0 | owner:cursor | DONE | Step 0: scan `origin/main`, merged/open PRs; evidence that LAT-AFM-1 code is unlanded (#16 closed, no `case "afm"` on main); no other rows in brief | `gh pr view 16 --json state,mergedAt`; `git grep -n 'case "afm"' origin/main -- cmd/lattice-gateway/providers.go` exits 1 |
-| T1 | owner:cursor | DONE | Revive KEEP files from `archive-wip/lat-afm-1` @ `6bccc53` onto `origin/main`; re-apply Providers README section without dropping readiness prose | `test -f scripts/afm_bench.py`; `rg -n 'case "afm":' cmd/lattice-gateway/providers.go` |
-| T2 | owner:cursor | DONE | Update `agents/PLAN.md` + this task view; every row has owner + verify | `rg -n 'lattice-reland-1' agents/PLAN.md agents/TASKS.md` |
-| T3 | owner:cursor | DONE | Run `make check` on the PR head; paste command + output in the PR body | `make check` → `docs-lint: OK`, `secret-scan: OK (0 findings)` |
-| T4 | owner:cursor | DONE | Re-run archived AFM unit tests (mocked helper / unix socket); never `--live` bench | `go test ./cmd/lattice-gateway/ -count=1 -run 'AFM'` |
-| T5 | owner:dsh | DONE | Run the exact check in `agents/PLAN.md` §6 on the PR head (after rebase onto `origin/main` @ `f0d19d5`); mirror output in PR body / uncommitted RUN.md | §6 exits 0; `lattice-reland-1-exact-ok` |
-| T6 | owner:cursor | DONE | Review exact head `4a7a54e` (post-rebase + DSH §6): default OFF, no deploy JSON flip, no live AFM, scope fence, `CURSOR_REVIEW: APPROVE` | Review reports `BLOCKING: 0` |
-| T7 | gate:jd | GATE-JD | **Q-lattice-reland-1-merge** — runner safe-merge after DSH verify + approve | João/CoS / runner only; no agent merge |
-| T8 | gate:jd | GATE-JD | **Q-lattice-reland-1-enable** — live AFM / helper / §7 / kill-switch (JD hold) | Out of scope for this PR |
-| T9 | gate:jd | GATE-JD | **Q-lattice-reland-1-ci-go** — whether to add `go test` to CI later | João ruling |
+| T0 | owner:cursor | DONE | Step 0 duplicate check: #9 spec merged, #22 implementation merged, #16 CLOSED; record `origin/main` sha `c39fd9c` | `gh pr view 16 --json state,mergedAt`; `git merge-base --is-ancestor ed80a68 origin/main` |
+| T1 | owner:cursor | DONE | Spot-check main: `case "afm":` + loopback/`unix://` parser + concurrency gate; 11 mocked-helper tests; deploy JSON has no `afm`; README `afm` row **off**; spec status implemented behind config | `grep -n 'case "afm":' cmd/lattice-gateway/providers.go`; `! grep -n '"kind".*"afm"' deploy/gateway-providers.json`; `grep -n '\| `afm` \|.*\*\*off\*\*' README.md` |
+| T2 | owner:cursor | DONE | Write scoping record `docs/specs/ai-tools-inferen-claude-assistant-76e512.md` (evidence, acceptance trace, drift/follow-ups, open questions, exact check) | `test -f docs/specs/ai-tools-inferen-claude-assistant-76e512.md` |
+| T3 | owner:cursor | DONE | Refresh `agents/PLAN.md` + `agents/TASKS.md` as NO-OP receipt; every row has owner + verify | `git diff --name-only origin/main...HEAD` ⊆ three receipt files |
+| T4 | owner:cursor | DONE | Run `make check` on the PR head; paste command + output in PR body | `make check` → `docs-lint: OK`, `secret-scan: OK (0 findings)` |
+| T5 | owner:cursor | DONE | Re-run archived AFM unit tests (mocked helper only); never `--live` bench | `go test ./cmd/lattice-gateway/ -count=1 -run 'AFM'` |
+| T6 | owner:dsh | READY | Run the exact check in `agents/PLAN.md` §6 on the PR head; mirror output in PR body (uncommitted RUN.md allowed locally, never committed) | §6 exits 0; `ai-tools-inferen-claude-assistant-76e512-exact-ok` |
+| T7 | owner:cursor | READY | Cursor review of exact head: NO-OP fence, forbidden state absent, no AFM/config/README edits, #22 evidence on main → `CURSOR_REVIEW: APPROVE` | Review reports `BLOCKING: 0` |
+| T8 | gate:jd | GATE-JD | **Q-76e512-merge** — runner safe-merge of this docs-only receipt after DSH verify + approve | João/CoS / runner only; no agent merge |
+| T9 | gate:jd | GATE-JD | **Q-76e512-superseded** — confirm task closure as NO-OP/superseded by #22, or authorise a follow-up task | João ruling |
+| T10 | gate:jd | GATE-JD | **Q-76e512-followups** — spec §6 docs, `docs/README.md` index row, helper non-200 500↔503, bench schema check, `go test` in CI | João ruling; separate task(s) |
+| T11 | gate:jd | GATE-JD | **Q-76e512-live** — live AFM / helper / L1-L2-L3 kill-switch / §7 acceptance / `--live` bench stays OFF | Out of scope; separate operator gate |
 
 ## Portable check (copy/paste)
 
@@ -41,4 +52,11 @@ go test ./cmd/lattice-gateway/ -count=1 -run 'AFM'
 ```
 
 Expected: `docs-lint: OK`, `secret-scan: OK (0 findings)`, AFM unit tests
-green, deploy JSON still has no `kind: "afm"`, diff limited to the fenced paths.
+green with no code change in this PR, deploy JSON still has no
+`kind: "afm"`, diff limited to the three receipt files.
+
+## Single next action for DSH
+
+Run `agents/PLAN.md` §6 on this PR head. Do **not** re-implement `kind=afm`,
+start the helper, flip providers config, run the `--live` bench, or touch
+hardware/LAN; AFM stays **OFF** pending João.
